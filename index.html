@@ -244,6 +244,36 @@
   @media (max-width:560px){
     .log-grid,.totals-row,.grid-3,.ratio-strip{ grid-template-columns:1fr; }
   }
+
+  .machine-stats{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--s3); margin-bottom:var(--s4); }
+  .price-summary{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--s3); }
+  .chip.in-stock{ background:var(--green-soft); color:var(--green); }
+  .chip.incoming{ background:var(--blue-soft); color:var(--blue); }
+  .chip.under-offer{ background:var(--brass-soft); color:var(--brass); }
+  .chip.sold{ background:var(--surface); color:var(--muted); }
+  .chip.consignment{ background:var(--pink-soft); color:var(--pink); }
+  .chip.src-auction{ background:var(--amber-soft); color:var(--amber); }
+  .chip.src-dealer{ background:var(--primary-soft); color:var(--primary); }
+  .chip.src-private{ background:var(--blue-soft); color:var(--blue); }
+  .chip.src-sold{ background:var(--green-soft); color:var(--green); }
+  .chip.src-asking{ background:var(--surface); color:var(--muted); }
+  .money{ font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+  .inv-table th, .inv-table td{ white-space:nowrap; vertical-align:middle; }
+  .inv-table td.wrap{ white-space:normal; max-width:240px; overflow-wrap:anywhere; }
+  .inv-table tr.row-sold td{ color:var(--muted); }
+  .inv-table tbody tr{ cursor:pointer; }
+  .inv-table tbody tr:hover{ background:var(--surface-2); }
+  .inv-actions{ display:flex; gap:.35rem; justify-content:flex-end; }
+  .inv-actions .btn{ cursor:pointer; }
+  .linkish{ color:var(--primary); font-weight:700; text-decoration:none; background:none; border:0; padding:0; min-height:0; font-size:var(--text-sm); cursor:pointer; }
+  .linkish:hover{ text-decoration:underline; }
+  @media (max-width:980px){
+    .machine-stats,.price-summary{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:560px){
+    .machine-stats,.price-summary{ grid-template-columns:1fr; }
+    .tabs{ width:100%; overflow-x:auto; }
+  }
 </style>
 <script>
 (function(){
@@ -278,6 +308,8 @@
     <div class="actions">
       <div class="tabs">
         <button class="tab active" data-view="dashboard" type="button">Dashboard</button>
+        <button class="tab" data-view="machines" type="button">Machines</button>
+        <button class="tab" data-view="prices" type="button">Prices</button>
         <button class="tab" data-view="tracker" type="button">Buyers / Sellers</button>
       </div>
       <span id="syncStatus" class="save-status sync-status" aria-live="polite"><span class="sync-dot" aria-hidden="true"></span>Connecting…</span>
@@ -424,6 +456,145 @@
     </div>
   </section>
 
+
+  <section id="machines" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="machineFormTitle">Add machine</h2>
+          <p class="muted">Used CNC and fab inventory — stock, asking, and condition. Every field is editable.</p>
+        </div>
+      </div>
+      <form id="machineForm" class="form-grid" autocomplete="off">
+        <div class="field"><label for="mStatus">Status</label>
+          <select id="mStatus" required></select></div>
+        <div class="field"><label for="mType">Type</label>
+          <select id="mType" required></select></div>
+        <div class="field"><label for="mBrand">Brand</label><input id="mBrand" placeholder="Bystronic, Mazak, Amada…" /></div>
+        <div class="field"><label for="mModel">Model</label><input id="mModel" placeholder="Xpert 150, Optiplex 3015…" /></div>
+        <div class="field"><label for="mYear">Year</label><input id="mYear" type="number" min="1960" max="2035" step="1" placeholder="2018" /></div>
+        <div class="field"><label for="mControl">Control</label><input id="mControl" placeholder="ByVision, Fanuc, Siemens…" /></div>
+        <div class="field"><label for="mCondition">Hours / condition</label><input id="mCondition" placeholder="4,200 hrs · excellent" /></div>
+        <div class="field"><label for="mLocation">Location</label><input id="mLocation" placeholder="Yard, warehouse, customer" /></div>
+        <div class="field"><label for="mStock">Stock #</label><input id="mStock" placeholder="8078218" /></div>
+        <div class="field"><label for="mAsking">Asking price</label><input id="mAsking" type="number" min="0" step="1" placeholder="0" /></div>
+        <div class="field"><label for="mTarget">Target price</label><input id="mTarget" type="number" min="0" step="1" placeholder="0" /></div>
+        <div class="field"><label for="mCurrency">Currency</label>
+          <select id="mCurrency"></select></div>
+        <div class="field full"><label for="mNotes">Notes</label><textarea id="mNotes" placeholder="Hours, options, why it will move, inspection notes"></textarea></div>
+        <div class="full inline">
+          <button class="btn btn-primary" id="machineSubmitBtn" type="submit">Save machine</button>
+          <button class="btn" type="reset">Clear</button>
+          <button class="btn btn-ghost" id="cancelMachineBtn" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Inventory</h2>
+          <p class="muted" id="machineCount">Filter by status, type, or search.</p>
+        </div>
+      </div>
+      <div class="machine-stats" id="machineStats"></div>
+      <div class="form-grid" style="margin-bottom:var(--s4)">
+        <div class="field"><label for="mfStatus">Status</label>
+          <select id="mfStatus"><option value="">All statuses</option></select></div>
+        <div class="field"><label for="mfType">Type</label>
+          <select id="mfType"><option value="">All types</option></select></div>
+        <div class="field"><label for="mfSearch">Search</label>
+          <input id="mfSearch" placeholder="Brand, model, stock #, location, notes" /></div>
+      </div>
+      <div class="table-wrap">
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th>Stock #</th>
+              <th>Status</th>
+              <th>Type</th>
+              <th>Brand</th>
+              <th>Model</th>
+              <th>Year</th>
+              <th>Control</th>
+              <th>Hours / cond.</th>
+              <th>Location</th>
+              <th class="num">Asking</th>
+              <th class="num">Target</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="machineTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="prices" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="priceFormTitle">Add price comp</h2>
+          <p class="muted">Auction, dealer, private, sold, and asking comps. Link to a stock machine when you have one.</p>
+        </div>
+      </div>
+      <form id="priceForm" class="form-grid" autocomplete="off">
+        <div class="field"><label for="pDate">Date</label><input id="pDate" type="date" required /></div>
+        <div class="field"><label for="pMachine">Machine</label>
+          <input id="pMachine" placeholder="2018 Bystronic Xpert 150" required /></div>
+        <div class="field"><label for="pType">Type</label><select id="pType"></select></div>
+        <div class="field"><label for="pSource">Source</label><select id="pSource" required></select></div>
+        <div class="field"><label for="pAmount">Price</label>
+          <input id="pAmount" type="number" min="0" step="1" required placeholder="0" /></div>
+        <div class="field"><label for="pCurrency">Currency</label><select id="pCurrency"></select></div>
+        <div class="field"><label for="pMachineId">Link to inventory</label>
+          <select id="pMachineId"><option value="">None</option></select></div>
+        <div class="field full"><label for="pNotes">Notes</label>
+          <textarea id="pNotes" placeholder="Hours, options, sale terms, source listing"></textarea></div>
+        <div class="full inline">
+          <button class="btn btn-primary" id="priceSubmitBtn" type="submit">Save price</button>
+          <button class="btn" type="reset">Clear</button>
+          <button class="btn btn-ghost" id="cancelPriceBtn" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Price log</h2>
+          <p class="muted" id="priceCount">Newest first. Filter by type or search to see min / avg / max.</p>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-bottom:var(--s4)">
+        <div class="field"><label for="pfType">Type</label>
+          <select id="pfType"><option value="">All types</option></select></div>
+        <div class="field"><label for="pfSource">Source</label>
+          <select id="pfSource"><option value="">All sources</option></select></div>
+        <div class="field"><label for="pfSearch">Search</label>
+          <input id="pfSearch" placeholder="Brand, model, notes, stock #" /></div>
+      </div>
+      <div class="price-summary" id="priceSummary"></div>
+      <div class="table-wrap" style="margin-top:var(--s4)">
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Machine</th>
+              <th>Type</th>
+              <th>Source</th>
+              <th class="num">Price</th>
+              <th>Linked stock</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="priceTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section id="tracker" class="view">
     <div class="panel">
       <div class="panel-head">
@@ -514,7 +685,12 @@
     { key:'quotes',   label:'Quotes',   verb:'Log quote',   color:'var(--amber)',   hint:'A quote went out.' }
   ];
   const CHART_METRICS = METRICS.map(m => m.key);
-  const MACHINES = ['Fiber Laser','CO2 Laser','Press Brake','Waterjet','Plasma','Tube Laser','Ironworker','Shear','Plate Roll','Angle Roll','Mill','Lathe','Router','Other'];
+  const MACHINES = ['Fiber Laser','CO2 Laser','Press Brake','Waterjet','Plasma','Tube Laser','Ironworker','Shear','Plate Roll','Angle Roll','Mill','Lathe','Router','EDM','Other'];
+  const MACHINE_STATUSES = ['In stock','Incoming','Under offer','Sold','Consignment'];
+  const PRICE_SOURCES = ['Auction','Dealer','Private','Sold','Asking'];
+  const CURRENCIES = ['USD','CAD','EUR','MXN','GBP'];
+  const STATUS_CHIP = {'In stock':'in-stock','Incoming':'incoming','Under offer':'under-offer','Sold':'sold','Consignment':'consignment'};
+  const SOURCE_CHIP = {'Auction':'src-auction','Dealer':'src-dealer','Private':'src-private','Sold':'src-sold','Asking':'src-asking'};
   const LISTS = [
     { key:'today', title:"Today's Follow-ups", placeholder:'Add a follow-up…', hint:'Morning rundown. Check them off as you go.', emptyMsg:'Nothing queued for today. Paste the rundown or add one above.', bulk:true },
     { key:'deals', title:'Active Deals',       placeholder:'Add a deal…',      hint:'Live opportunities you are working.',         emptyMsg:'No active deals. Add one above.' },
@@ -526,7 +702,7 @@
   const STATUSES = ['Not started', 'Pending / Waiting', 'Complete'];
   const TIMELINES = ['Immediate','30 days','60–90 days','3–6 months','Long-term','Unknown'];
 
-  const state = { log:[], contacts:[], tasks:[], leadRecords:[], goals: goalsFromDaily(DEFAULT_DAILY), updatedAt: 0 };
+  const state = { log:[], contacts:[], tasks:[], leadRecords:[], machines:[], prices:[], goals: goalsFromDaily(DEFAULT_DAILY), updatedAt: 0 };
   const SYNC_ID_KEY = 'cnc-sales-tracker-sync-id';
   const JB_API = 'https://jsonblob.com/api/jsonBlob';
   const CRUD_API = 'https://crudcrud.com/api/85bfb05a311f4a7db2b7cb9efc25935e';
@@ -644,7 +820,7 @@
     return out;
   }
   function isTrackerPayload(p){
-    return !!(p && typeof p === 'object' && !Array.isArray(p) && (p.version != null || p.log || p.tasks || p.contacts || p.goals || p.leadRecords));
+    return !!(p && typeof p === 'object' && !Array.isArray(p) && (p.version != null || p.log || p.tasks || p.contacts || p.goals || p.leadRecords || p.machines || p.prices));
   }
   function newSyncId(){
     if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -871,6 +1047,66 @@
       createdAt: num(r.createdAt) || Date.now()
     };
   }
+  function moneyNum(v){
+    if(v === '' || v == null) return '';
+    const n = Number(v);
+    return Number.isFinite(n) ? n : '';
+  }
+  function fmtMoney(v, cur){
+    if(v === '' || v == null || !Number.isFinite(Number(v))) return '—';
+    const n = Number(v);
+    const c = cur || 'USD';
+    try{
+      return new Intl.NumberFormat('en-US', { style:'currency', currency:c, maximumFractionDigits:0 }).format(n);
+    }catch(e){
+      return c + ' ' + n.toLocaleString('en-US');
+    }
+  }
+  function machineLabel(m){
+    if(!m) return '';
+    return [m.year, m.brand, m.model].filter(Boolean).join(' ').trim() || (m.stockNo ? ('Stock ' + m.stockNo) : 'Machine');
+  }
+  function migrateMachine(r){
+    r = r || {};
+    const status = MACHINE_STATUSES.indexOf(r.status) >= 0 ? r.status : 'In stock';
+    const type = MACHINES.indexOf(r.type) >= 0 ? r.type : (r.type || 'Other');
+    const currency = CURRENCIES.indexOf(r.currency) >= 0 ? r.currency : 'USD';
+    return {
+      id: r.id || uid(),
+      status: status,
+      type: type,
+      brand: String(r.brand || ''),
+      model: String(r.model || ''),
+      year: r.year === '' || r.year == null ? '' : String(r.year),
+      control: String(r.control || ''),
+      condition: String(r.condition || r.hours || ''),
+      location: String(r.location || ''),
+      stockNo: String(r.stockNo || r.stock || ''),
+      asking: moneyNum(r.asking),
+      target: moneyNum(r.target),
+      currency: currency,
+      notes: String(r.notes || ''),
+      createdAt: num(r.createdAt) || Date.now()
+    };
+  }
+  function migratePrice(r){
+    r = r || {};
+    const source = PRICE_SOURCES.indexOf(r.source) >= 0 ? r.source : (r.source || 'Asking');
+    const currency = CURRENCIES.indexOf(r.currency) >= 0 ? r.currency : 'USD';
+    const type = MACHINES.indexOf(r.type) >= 0 ? r.type : (r.type || '');
+    return {
+      id: r.id || uid(),
+      date: r.date || todayISO(),
+      machine: String(r.machine || ''),
+      type: type,
+      source: source,
+      price: moneyNum(r.price),
+      currency: currency,
+      notes: String(r.notes || ''),
+      machineId: String(r.machineId || ''),
+      createdAt: num(r.createdAt) || Date.now()
+    };
+  }
   function serialize(){
     return {
       version: 2,
@@ -880,6 +1116,8 @@
       contacts: state.contacts,
       tasks: state.tasks,
       leadRecords: Array.isArray(state.leadRecords) ? state.leadRecords.map(migrateLead) : [],
+      machines: Array.isArray(state.machines) ? state.machines.map(migrateMachine) : [],
+      prices: Array.isArray(state.prices) ? state.prices.map(migratePrice) : [],
       goals: state.goals
     };
   }
@@ -889,6 +1127,8 @@
     state.contacts = Array.isArray(p.contacts) ? p.contacts : [];
     state.tasks = (Array.isArray(p.tasks) ? p.tasks : []).map(migrateTask);
     state.leadRecords = (Array.isArray(p.leadRecords) ? p.leadRecords : []).map(migrateLead);
+    state.machines = (Array.isArray(p.machines) ? p.machines : []).map(migrateMachine);
+    state.prices = (Array.isArray(p.prices) ? p.prices : []).map(migratePrice);
     state.goals = normalizeGoals(p.goals);
     state.updatedAt = num(p.updatedAt);
     if(p.theme==='dark' || p.theme==='light'){
@@ -933,6 +1173,8 @@
     renderWeek();
     renderMonth();
     renderContacts();
+    renderMachines();
+    renderPrices();
     saveState();
   }
 
@@ -1246,6 +1488,30 @@
     const fT = document.getElementById('fTimeline');
     cT.innerHTML = TIMELINES.map(v => '<option>' + v + '</option>').join('');
     fT.innerHTML = '<option value="">All timelines</option>' + TIMELINES.map(v => '<option>' + v + '</option>').join('');
+    document.getElementById('mStatus').innerHTML = MACHINE_STATUSES.map(s => '<option>' + s + '</option>').join('');
+    document.getElementById('mType').innerHTML = MACHINES.map(m => '<option>' + m + '</option>').join('');
+    document.getElementById('mCurrency').innerHTML = CURRENCIES.map(c => '<option>' + c + '</option>').join('');
+    document.getElementById('mfStatus').innerHTML = '<option value="">All statuses</option>' + MACHINE_STATUSES.map(s => '<option>' + s + '</option>').join('');
+    document.getElementById('mfType').innerHTML = '<option value="">All types</option>' + MACHINES.map(m => '<option>' + m + '</option>').join('');
+    document.getElementById('pType').innerHTML = '<option value="">—</option>' + MACHINES.map(m => '<option>' + m + '</option>').join('');
+    document.getElementById('pSource').innerHTML = PRICE_SOURCES.map(s => '<option>' + s + '</option>').join('');
+    document.getElementById('pCurrency').innerHTML = CURRENCIES.map(c => '<option>' + c + '</option>').join('');
+    document.getElementById('pfType').innerHTML = '<option value="">All types</option>' + MACHINES.map(m => '<option>' + m + '</option>').join('');
+    document.getElementById('pfSource').innerHTML = '<option value="">All sources</option>' + PRICE_SOURCES.map(s => '<option>' + s + '</option>').join('');
+    fillMachineLinkSelect('');
+  }
+  function fillMachineLinkSelect(selected){
+    const el = document.getElementById('pMachineId');
+    if(!el) return;
+    const cur = selected != null ? selected : el.value;
+    const opts = ['<option value="">None</option>'].concat(
+      (state.machines || []).map(m => {
+        const label = (m.stockNo ? ('#' + m.stockNo + ' · ') : '') + machineLabel(m) + (m.status ? (' · ' + m.status) : '');
+        return '<option value="' + esc(m.id) + '"' + (m.id===cur?' selected':'') + '>' + esc(label) + '</option>';
+      })
+    );
+    el.innerHTML = opts.join('');
+    if(cur) el.value = cur;
   }
   const filters = () => ({
     type: document.getElementById('fType').value,
@@ -1283,6 +1549,137 @@
         '<div class="cc-foot"><button class="btn sm" type="button" data-edit="' + esc(c.id) + '">Edit</button><button class="btn btn-danger sm" type="button" data-del="' + esc(c.id) + '">Delete</button></div>' +
       '</article>'
     ).join('') : '<div class="empty">No contacts match your filters. Add one above.</div>';
+  }
+
+  function machineFilters(){
+    return {
+      status: document.getElementById('mfStatus').value,
+      type: document.getElementById('mfType').value,
+      search: document.getElementById('mfSearch').value.trim().toLowerCase()
+    };
+  }
+  function filteredMachines(){
+    const f = machineFilters();
+    return (state.machines || []).filter(m => {
+      const hay = [m.brand,m.model,m.year,m.control,m.condition,m.location,m.stockNo,m.notes,m.status,m.type].join(' ').toLowerCase();
+      return (!f.status || m.status===f.status) && (!f.type || m.type===f.type) && (!f.search || hay.includes(f.search));
+    });
+  }
+  function renderMachines(){
+    const all = state.machines || [];
+    const list = filteredMachines();
+    const countEl = document.getElementById('machineCount');
+    if(countEl) countEl.textContent = list.length + ' of ' + all.length + ' machine' + (all.length===1?'':'s');
+    const stats = document.getElementById('machineStats');
+    if(stats){
+      stats.innerHTML = MACHINE_STATUSES.map(s => {
+        const n = all.filter(m => m.status===s).length;
+        return '<div class="stat"><div class="k">' + esc(s) + '</div><div class="v">' + n + '</div></div>';
+      }).join('');
+    }
+    fillMachineLinkSelect(document.getElementById('pMachineId') ? document.getElementById('pMachineId').value : '');
+    const body = document.getElementById('machineTableBody');
+    if(!body) return;
+    if(!list.length){
+      body.innerHTML = '<tr><td colspan="12"><div class="empty">No machines match. Add one above — this is your used CNC / fab inventory.</div></td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(m => {
+      const chip = STATUS_CHIP[m.status] || '';
+      const sold = m.status === 'Sold' ? ' row-sold' : '';
+      return '<tr class="' + sold + '" data-edit-machine="' + esc(m.id) + '">' +
+        '<td>' + esc(m.stockNo || '—') + '</td>' +
+        '<td><span class="chip ' + chip + '">' + esc(m.status) + '</span></td>' +
+        '<td>' + esc(m.type || '—') + '</td>' +
+        '<td>' + esc(m.brand || '—') + '</td>' +
+        '<td>' + esc(m.model || '—') + '</td>' +
+        '<td>' + esc(m.year || '—') + '</td>' +
+        '<td>' + esc(m.control || '—') + '</td>' +
+        '<td class="wrap">' + esc(m.condition || '—') + '</td>' +
+        '<td>' + esc(m.location || '—') + '</td>' +
+        '<td class="num money">' + fmtMoney(m.asking, m.currency) + '</td>' +
+        '<td class="num money">' + fmtMoney(m.target, m.currency) + '</td>' +
+        '<td><div class="inv-actions">' +
+          '<button class="btn sm" type="button" data-edit-machine="' + esc(m.id) + '">Edit</button>' +
+          '<button class="btn sm" type="button" data-dup-machine="' + esc(m.id) + '">Duplicate</button>' +
+          '<button class="btn btn-danger sm" type="button" data-del-machine="' + esc(m.id) + '">Delete</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function priceFilters(){
+    return {
+      type: document.getElementById('pfType').value,
+      source: document.getElementById('pfSource').value,
+      search: document.getElementById('pfSearch').value.trim().toLowerCase()
+    };
+  }
+  function filteredPrices(){
+    const f = priceFilters();
+    return (state.prices || []).filter(p => {
+      const linked = p.machineId ? (state.machines || []).find(m => m.id === p.machineId) : null;
+      const hay = [p.machine, p.type, p.source, p.notes, p.currency, linked && linked.stockNo, linked && machineLabel(linked)].join(' ').toLowerCase();
+      return (!f.type || p.type===f.type) && (!f.source || p.source===f.source) && (!f.search || hay.includes(f.search));
+    });
+  }
+  function renderPrices(){
+    const all = state.prices || [];
+    const list = filteredPrices().slice().sort((a,b) => {
+      const da = String(b.date||''); const db = String(a.date||'');
+      if(da !== db) return da.localeCompare(db);
+      return num(b.createdAt) - num(a.createdAt);
+    });
+    const countEl = document.getElementById('priceCount');
+    const f = priceFilters();
+    const typeLabel = f.type || 'all types';
+    if(countEl) countEl.textContent = list.length + ' of ' + all.length + ' comps · ' + typeLabel + ' · newest first';
+    const nums = list.map(p => Number(p.price)).filter(n => Number.isFinite(n));
+    const sumEl = document.getElementById('priceSummary');
+    if(sumEl){
+      const count = nums.length;
+      let min = '—', avg = '—', max = '—';
+      if(count){
+        const lo = Math.min.apply(null, nums);
+        const hi = Math.max.apply(null, nums);
+        const mean = nums.reduce((a,b)=>a+b,0) / count;
+        const cur = (list[0] && list[0].currency) || 'USD';
+        min = fmtMoney(lo, cur);
+        avg = fmtMoney(Math.round(mean), cur);
+        max = fmtMoney(hi, cur);
+      }
+      sumEl.innerHTML =
+        '<div class="stat"><div class="k">Comps</div><div class="v">' + count + '</div></div>' +
+        '<div class="stat"><div class="k">Min</div><div class="v">' + min + '</div></div>' +
+        '<div class="stat"><div class="k">Avg</div><div class="v">' + avg + '</div></div>' +
+        '<div class="stat"><div class="k">Max</div><div class="v">' + max + '</div></div>';
+    }
+    const body = document.getElementById('priceTableBody');
+    if(!body) return;
+    if(!list.length){
+      body.innerHTML = '<tr><td colspan="8"><div class="empty">No comps yet. Log an auction, dealer, private, sold, or asking price above.</div></td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(p => {
+      const linked = p.machineId ? (state.machines || []).find(m => m.id === p.machineId) : null;
+      const linkCell = linked
+        ? '<button class="linkish" type="button" data-jump-machine="' + esc(linked.id) + '">' + esc(linked.stockNo ? ('#' + linked.stockNo) : machineLabel(linked)) + '</button>'
+        : '—';
+      const chip = SOURCE_CHIP[p.source] || '';
+      return '<tr data-edit-price="' + esc(p.id) + '">' +
+        '<td>' + (p.date ? esc(fmtShort(p.date)) : '—') + '</td>' +
+        '<td class="wrap">' + esc(p.machine || '—') + '</td>' +
+        '<td>' + esc(p.type || '—') + '</td>' +
+        '<td><span class="chip ' + chip + '">' + esc(p.source) + '</span></td>' +
+        '<td class="num money">' + fmtMoney(p.price, p.currency) + (p.currency && p.currency !== 'USD' ? ' <span class="fine">' + esc(p.currency) + '</span>' : '') + '</td>' +
+        '<td>' + linkCell + '</td>' +
+        '<td class="wrap">' + esc(snippet(p.notes, 80) || '—') + '</td>' +
+        '<td><div class="inv-actions">' +
+          '<button class="btn sm" type="button" data-edit-price="' + esc(p.id) + '">Edit</button>' +
+          '<button class="btn btn-danger sm" type="button" data-del-price="' + esc(p.id) + '">Delete</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
   }
 
   document.querySelectorAll('[data-view]').forEach(t => t.addEventListener('click', () => {
@@ -1523,7 +1920,209 @@
     render();
   });
 
-  document.getElementById('saveBtn').addEventListener('click', () => { saveState(true); if(fileHandle){ clearTimeout(writeTimer); writeToFile(); } });
+  let editingMachineId = null;
+  function readMachineForm(){
+    return {
+      status: document.getElementById('mStatus').value,
+      type: document.getElementById('mType').value,
+      brand: document.getElementById('mBrand').value.trim(),
+      model: document.getElementById('mModel').value.trim(),
+      year: document.getElementById('mYear').value.trim(),
+      control: document.getElementById('mControl').value.trim(),
+      condition: document.getElementById('mCondition').value.trim(),
+      location: document.getElementById('mLocation').value.trim(),
+      stockNo: document.getElementById('mStock').value.trim(),
+      asking: moneyNum(document.getElementById('mAsking').value),
+      target: moneyNum(document.getElementById('mTarget').value),
+      currency: document.getElementById('mCurrency').value || 'USD',
+      notes: document.getElementById('mNotes').value.trim()
+    };
+  }
+  function startEditMachine(id){
+    const m = (state.machines || []).find(x => x.id === id); if(!m) return;
+    editingMachineId = id;
+    document.getElementById('mStatus').value = m.status;
+    document.getElementById('mType').value = m.type;
+    document.getElementById('mBrand').value = m.brand || '';
+    document.getElementById('mModel').value = m.model || '';
+    document.getElementById('mYear').value = m.year || '';
+    document.getElementById('mControl').value = m.control || '';
+    document.getElementById('mCondition').value = m.condition || '';
+    document.getElementById('mLocation').value = m.location || '';
+    document.getElementById('mStock').value = m.stockNo || '';
+    document.getElementById('mAsking').value = m.asking === '' || m.asking == null ? '' : m.asking;
+    document.getElementById('mTarget').value = m.target === '' || m.target == null ? '' : m.target;
+    document.getElementById('mCurrency').value = m.currency || 'USD';
+    document.getElementById('mNotes').value = m.notes || '';
+    document.getElementById('machineSubmitBtn').textContent = 'Update machine';
+    document.getElementById('cancelMachineBtn').hidden = false;
+    document.getElementById('machineFormTitle').textContent = 'Edit machine';
+    document.getElementById('machineForm').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  function endEditMachine(){
+    editingMachineId = null;
+    document.getElementById('machineSubmitBtn').textContent = 'Save machine';
+    document.getElementById('cancelMachineBtn').hidden = true;
+    document.getElementById('machineFormTitle').textContent = 'Add machine';
+  }
+  function showView(name){
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === name));
+  }
+  document.getElementById('machineForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const data = readMachineForm();
+    if(editingMachineId){
+      const m = state.machines.find(x => x.id === editingMachineId);
+      if(m) Object.assign(m, data);
+      e.target.reset(); endEditMachine();
+    } else {
+      state.machines.unshift(migrateMachine({ id: uid(), createdAt: Date.now(), ...data }));
+      e.target.reset();
+      document.getElementById('mCurrency').value = 'USD';
+      document.getElementById('mStatus').value = 'In stock';
+    }
+    render();
+  });
+  document.getElementById('machineForm').addEventListener('reset', () => { if(editingMachineId) endEditMachine(); });
+  document.getElementById('cancelMachineBtn').addEventListener('click', () => { document.getElementById('machineForm').reset(); endEditMachine(); });
+  ['mfStatus','mfType','mfSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderMachines));
+  document.getElementById('machineTableBody').addEventListener('click', e => {
+    const del = e.target.closest('[data-del-machine]');
+    const dup = e.target.closest('[data-dup-machine]');
+    const edit = e.target.closest('[data-edit-machine]');
+    if(del){
+      e.preventDefault(); e.stopPropagation();
+      const id = del.getAttribute('data-del-machine');
+      const m = (state.machines || []).find(x => x.id === id);
+      const label = m ? (machineLabel(m) || m.stockNo || 'this machine') : 'this machine';
+      if(!confirm('Delete ' + label + '? Linked price comps stay, but the inventory link is cleared.')) return;
+      state.machines = (state.machines || []).filter(x => x.id !== id);
+      (state.prices || []).forEach(p => { if(p.machineId === id) p.machineId = ''; });
+      if(editingMachineId === id){ document.getElementById('machineForm').reset(); endEditMachine(); }
+      render();
+      return;
+    }
+    if(dup){
+      e.preventDefault(); e.stopPropagation();
+      const id = dup.getAttribute('data-dup-machine');
+      const m = (state.machines || []).find(x => x.id === id); if(!m) return;
+      const copy = migrateMachine(m);
+      copy.id = uid();
+      copy.createdAt = Date.now();
+      if(copy.stockNo) copy.stockNo = copy.stockNo + '-COPY';
+      if(copy.status === 'Sold') copy.status = 'In stock';
+      state.machines.unshift(copy);
+      render();
+      return;
+    }
+    if(edit){
+      startEditMachine(edit.getAttribute('data-edit-machine'));
+    }
+  });
+
+  let editingPriceId = null;
+  function readPriceForm(){
+    return {
+      date: document.getElementById('pDate').value || todayISO(),
+      machine: document.getElementById('pMachine').value.trim(),
+      type: document.getElementById('pType').value,
+      source: document.getElementById('pSource').value,
+      price: moneyNum(document.getElementById('pAmount').value),
+      currency: document.getElementById('pCurrency').value || 'USD',
+      notes: document.getElementById('pNotes').value.trim(),
+      machineId: document.getElementById('pMachineId').value || ''
+    };
+  }
+  function startEditPrice(id){
+    const p = (state.prices || []).find(x => x.id === id); if(!p) return;
+    editingPriceId = id;
+    fillMachineLinkSelect(p.machineId || '');
+    document.getElementById('pDate').value = p.date || todayISO();
+    document.getElementById('pMachine').value = p.machine || '';
+    document.getElementById('pType').value = p.type || '';
+    document.getElementById('pSource').value = p.source || 'Asking';
+    document.getElementById('pAmount').value = p.price === '' || p.price == null ? '' : p.price;
+    document.getElementById('pCurrency').value = p.currency || 'USD';
+    document.getElementById('pNotes').value = p.notes || '';
+    document.getElementById('pMachineId').value = p.machineId || '';
+    document.getElementById('priceSubmitBtn').textContent = 'Update price';
+    document.getElementById('cancelPriceBtn').hidden = false;
+    document.getElementById('priceFormTitle').textContent = 'Edit price comp';
+    document.getElementById('priceForm').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  function endEditPrice(){
+    editingPriceId = null;
+    document.getElementById('priceSubmitBtn').textContent = 'Save price';
+    document.getElementById('cancelPriceBtn').hidden = true;
+    document.getElementById('priceFormTitle').textContent = 'Add price comp';
+  }
+  document.getElementById('pMachineId').addEventListener('change', () => {
+    const id = document.getElementById('pMachineId').value;
+    if(!id) return;
+    const m = (state.machines || []).find(x => x.id === id); if(!m) return;
+    if(!document.getElementById('pMachine').value.trim()){
+      document.getElementById('pMachine').value = machineLabel(m);
+    }
+    if(!document.getElementById('pType').value && m.type){
+      document.getElementById('pType').value = m.type;
+    }
+  });
+  document.getElementById('priceForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const data = readPriceForm();
+    if(!data.machine){ document.getElementById('pMachine').focus(); return; }
+    if(data.price === ''){ document.getElementById('pAmount').focus(); return; }
+    if(editingPriceId){
+      const p = state.prices.find(x => x.id === editingPriceId);
+      if(p) Object.assign(p, data);
+      e.target.reset(); endEditPrice();
+    } else {
+      state.prices.unshift(migratePrice({ id: uid(), createdAt: Date.now(), ...data }));
+      e.target.reset();
+      document.getElementById('pDate').value = todayISO();
+      document.getElementById('pCurrency').value = 'USD';
+    }
+    fillMachineLinkSelect('');
+    render();
+  });
+  document.getElementById('priceForm').addEventListener('reset', () => {
+    if(editingPriceId) endEditPrice();
+    setTimeout(() => {
+      document.getElementById('pDate').value = todayISO();
+      document.getElementById('pCurrency').value = 'USD';
+      fillMachineLinkSelect('');
+    }, 0);
+  });
+  document.getElementById('cancelPriceBtn').addEventListener('click', () => { document.getElementById('priceForm').reset(); endEditPrice(); });
+  ['pfType','pfSource','pfSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderPrices));
+  document.getElementById('priceTableBody').addEventListener('click', e => {
+    const jump = e.target.closest('[data-jump-machine]');
+    if(jump){
+      e.preventDefault(); e.stopPropagation();
+      showView('machines');
+      const mid = jump.getAttribute('data-jump-machine');
+      const row = document.querySelector('#machineTableBody [data-edit-machine="' + mid + '"]');
+      if(row) row.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    const del = e.target.closest('[data-del-price]');
+    if(del){
+      e.preventDefault(); e.stopPropagation();
+      const id = del.getAttribute('data-del-price');
+      const p = (state.prices || []).find(x => x.id === id);
+      const label = p && p.machine ? p.machine : 'this comp';
+      if(!confirm('Delete price for ' + label + '?')) return;
+      state.prices = (state.prices || []).filter(x => x.id !== id);
+      if(editingPriceId === id){ document.getElementById('priceForm').reset(); endEditPrice(); }
+      render();
+      return;
+    }
+    const edit = e.target.closest('[data-edit-price]');
+    if(edit) startEditPrice(edit.getAttribute('data-edit-price'));
+  });
+
+    document.getElementById('saveBtn').addEventListener('click', () => { saveState(true); if(fileHandle){ clearTimeout(writeTimer); writeToFile(); } });
   document.getElementById('themeBtn').addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme');
     document.documentElement.setAttribute('data-theme', cur==='dark'?'light':'dark');
@@ -1796,6 +2395,7 @@
     });
   })();
   fillMachineSelects();
+  document.getElementById('pDate').value = todayISO();
   buildTaskSections();
   initSidebar();
   (function applyCompletedFold(){
