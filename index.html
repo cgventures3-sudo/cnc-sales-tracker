@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>CNC Sales Tracker</title>
+<style>
+  :root, [data-theme="light"] {
+    --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 0.95rem; --text-lg: 1.15rem; --text-xl: 1.5rem;
+    --s1:0.25rem; --s2:0.5rem; --s3:0.75rem; --s4:1rem; --s5:1.25rem; --s6:1.5rem; --s8:2rem;
+    --bg:#efeae2; --surface:#f7f3ec; --surface-2:#ebe4d8; --border:#d4ccbe; --divider:#e2dbd0;
+    --text:#241f18; --muted:#6b6458; --faint:#948c80; --inverse:#f7f3ec;
+    --primary:#1f6f6c; --primary-hover:#175754; --primary-soft:#d7e8e6;
+    --brass:#a67c3d; --brass-soft:#efe0c8;
+    --blue:#2b5f8a; --blue-soft:#d9e4ef;
+    --amber:#9a5b18; --amber-soft:#f3e4cf;
+    --green:#3d6b28; --green-soft:#dcead3;
+    --pink:#8e3a4a; --pink-soft:#f0d6db;
+    --warn:#8a6d10; --warn-soft:#f4e8c4; --late:#a32d24; --late-soft:#f3d4d1;
+    --sidebar:#e4dcd0; --sidebar-edge:#d0c7b8;
+    --radius:0.55rem; --radius-lg:0.85rem;
+    --shadow:0 1px 2px rgba(36,31,24,0.06); --shadow-md:0 12px 28px rgba(36,31,24,0.10);
+    --font:'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg:#161412; --surface:#1e1b18; --surface-2:#27231e; --border:#3d3832; --divider:#2e2a25;
+    --sidebar:#100e0c; --sidebar-edge:#2a2621;
+    --text:#e6dfd3; --muted:#a89f92; --faint:#7e766b; --inverse:#161412;
+    --primary:#5aa8a4; --primary-hover:#7bc0bc; --primary-soft:#243836;
+    --brass:#c4a36a; --brass-soft:#3a2f1e;
+    --blue:#7aa3c9; --blue-soft:#22303c;
+    --amber:#d4a06a; --amber-soft:#3a2c1c;
+    --green:#8fb56e; --green-soft:#27331c;
+    --pink:#d48a94; --pink-soft:#3a2228;
+    --warn:#e0c56a; --warn-soft:#3a3214; --late:#e08b84; --late-soft:#3c1e1c;
+    --shadow:0 1px 2px rgba(0,0,0,0.35); --shadow-md:0 12px 28px rgba(0,0,0,0.45);
+  }
+  *,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
+  html{ -webkit-font-smoothing:antialiased; }
+  body{ min-height:100vh; font-family:var(--font); font-size:var(--text-base); line-height:1.45; background:var(--bg); color:var(--text); }
+  button,input,select,textarea{ font:inherit; color:inherit; }
+  button{ border:0; cursor:pointer; transition:transform .12s ease, background .15s ease, box-shadow .15s ease; }
+  input,select,textarea{ width:100%; border:1px solid var(--border); background:var(--surface); border-radius:var(--radius); padding:.55rem .7rem; outline:none; }
+  textarea{ min-height:80px; resize:vertical; }
+  input:focus,select:focus,textarea:focus,button:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+  input[type="number"]{ font-variant-numeric:tabular-nums; }
+  table{ width:100%; border-collapse:collapse; }
+  th,td{ text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--divider); }
+  th{ font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; }
+  td{ font-size:var(--text-sm); }
+  td.num,th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .shell{ max-width:1480px; margin:0 auto; padding:var(--s4); display:grid; gap:var(--s4); }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; gap:var(--s4); flex-wrap:wrap;
+    padding:var(--s4); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); position:sticky; top:.5rem; z-index:20; }
+  .brand{ display:flex; align-items:center; gap:var(--s3); min-width:0; }
+  .brand-mark{ width:2.3rem; height:2.3rem; padding:.35rem; border-radius:.65rem; background:var(--primary-soft); color:var(--primary); flex:0 0 auto; }
+  .brand h1{ font-size:var(--text-xl); line-height:1.1; letter-spacing:-0.02em; }
+  .brand p{ font-size:var(--text-sm); color:var(--muted); }
+  .actions{ display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; }
+  .tabs{ display:flex; gap:var(--s2); }
+  .btn,.tab{ min-height:40px; border-radius:var(--radius); padding:.55rem .85rem; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:var(--text-sm); font-weight:600; white-space:nowrap; }
+  .tab.active,.btn-primary{ background:var(--primary); color:var(--inverse); border-color:var(--primary); }
+  .btn:hover,.tab:hover{ transform:translateY(-1px); }
+  .save-status{ font-size:var(--text-xs); color:var(--muted); font-weight:600; white-space:nowrap; }
+  .save-status.flash{ color:var(--green); }
+  .save-status.failed{ color:var(--pink); }
+  .view{ display:none; }
+  .view.active{ display:grid; gap:var(--s4); }
+  .panel{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:var(--s4); }
+  .panel-head{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); margin-bottom:var(--s3); flex-wrap:wrap; }
+  .panel-head h2{ font-size:var(--text-lg); letter-spacing:-0.01em; }
+  .muted{ color:var(--muted); font-size:var(--text-sm); }
+  .fine{ color:var(--faint); font-size:var(--text-xs); }
+  .log-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:var(--s3); }
+  .log-card{ border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface-2); padding:var(--s4); display:grid; gap:var(--s2); box-shadow:var(--shadow); cursor:pointer; user-select:none; }
+  .log-card:hover{ border-color:var(--primary); transform:translateY(-1px); }
+  .log-card .lc-top{ display:flex; align-items:center; justify-content:space-between; gap:var(--s2); }
+  .lc-label{ font-size:var(--text-sm); font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .lc-dot{ width:.7rem; height:.7rem; border-radius:50%; flex:0 0 auto; }
+  .lc-value{ font-size:2.55rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .lc-value.bump{ animation:bump .28s ease; }
+  @keyframes bump{ 0%{transform:scale(1);} 40%{transform:scale(1.18);} 100%{transform:scale(1);} }
+  .lc-controls{ display:flex; gap:var(--s2); margin-top:var(--s1); }
+  .lc-log{ flex:1; min-height:42px; border-radius:var(--radius); background:var(--primary); color:var(--inverse); font-weight:700; font-size:var(--text-sm); }
+  .lc-log:hover{ transform:translateY(-1px); }
+  .lc-minus{ width:42px; min-height:42px; border-radius:var(--radius); border:1px solid var(--border); background:var(--surface); font-size:1.3rem; font-weight:700; cursor:pointer; }
+  .lc-sub{ font-size:var(--text-xs); color:var(--faint); line-height:1.35; }
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s4); align-items:start; }
+  .grid-3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); align-items:start; }
+  .totals-row{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--s3); margin-bottom:var(--s4); }
+  .stat{ border:1px solid var(--divider); border-radius:var(--radius); background:var(--surface-2); padding:.7rem .8rem; }
+  .stat .k{ font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; }
+  .stat .v{ font-size:1.4rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .legend{ display:flex; gap:var(--s4); flex-wrap:wrap; margin-bottom:var(--s2); }
+  .legend span{ display:inline-flex; align-items:center; gap:.4rem; font-size:var(--text-xs); font-weight:600; color:var(--muted); }
+  .legend i{ width:.75rem; height:.75rem; border-radius:3px; display:inline-block; }
+  .chart-wrap{ width:100%; overflow-x:auto; }
+  svg.chart{ width:100%; height:auto; display:block; }
+  .table-wrap{ width:100%; overflow-x:auto; border:1px solid var(--divider); border-radius:var(--radius); }
+  tr.total-row td{ font-weight:800; border-top:2px solid var(--border); background:var(--surface-2); }
+  tr.today-row td{ font-weight:700; }
+  .prog-block{ display:grid; gap:var(--s3); }
+  .prog-row{ display:grid; gap:.3rem; }
+  .prog-meta{ display:flex; justify-content:space-between; gap:var(--s2); font-size:var(--text-xs); font-weight:700; }
+  .prog-meta .k{ text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .prog-meta .v{ font-variant-numeric:tabular-nums; }
+  .bar{ height:8px; background:var(--bg); border:1px solid var(--divider); border-radius:99px; overflow:hidden; }
+  .bar > i{ display:block; height:100%; border-radius:99px; min-width:0; }
+  .ratio-strip{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); }
+  .ratio-card{ border:1px solid var(--divider); border-radius:var(--radius); background:var(--surface-2); padding:.85rem 1rem; }
+  .ratio-card .k{ font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; margin-bottom:.25rem; }
+  .ratio-card .v{ font-size:1.35rem; font-weight:800; font-variant-numeric:tabular-nums; color:var(--brass); }
+  .ratio-card .s{ font-size:var(--text-xs); color:var(--faint); margin-top:.2rem; }
+  .goals-table{ width:100%; }
+  .goals-table th,.goals-table td{ padding:.4rem .45rem; }
+  .goals-table input{ padding:.4rem .45rem; text-align:right; max-width:100%; }
+  .goals-table td.lbl{ font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+  .form-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--s3); }
+  .form-grid .full{ grid-column:1/-1; }
+  .field{ display:grid; gap:.3rem; min-width:0; }
+  .field label{ font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .inline{ display:flex; gap:var(--s2); flex-wrap:wrap; align-items:center; }
+  .btn-danger{ background:var(--pink-soft); color:var(--pink); border-color:transparent; }
+  .btn-ghost{ background:transparent; }
+  .contact-cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:var(--s3); }
+  .contact-card{ display:grid; gap:var(--s3); padding:var(--s4); background:var(--surface-2); border:1px solid var(--divider); border-radius:var(--radius); min-width:0; }
+  .cc-head{ display:flex; justify-content:space-between; gap:var(--s2); align-items:flex-start; }
+  .cc-head strong{ font-size:var(--text-base); }
+  .chip{ display:inline-flex; align-items:center; padding:.25rem .55rem; border-radius:999px; font-size:var(--text-xs); font-weight:700; background:var(--surface); }
+  .chip.seller{ background:var(--green-soft); color:var(--green); }
+  .chip.buyer{ background:var(--primary-soft); color:var(--primary); }
+  .chip.both{ background:var(--brass-soft); color:var(--brass); }
+  .cc-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s2) var(--s3); }
+  .cc-field{ display:grid; gap:.1rem; min-width:0; }
+  .cc-k{ font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700; }
+  .cc-v{ font-size:var(--text-sm); overflow-wrap:anywhere; }
+  .cc-notes{ font-size:var(--text-sm); color:var(--muted); border-top:1px solid var(--divider); padding-top:var(--s2); overflow-wrap:anywhere; }
+  .cc-foot{ display:flex; justify-content:flex-end; gap:var(--s2); }
+  .empty{ padding:var(--s4); border:1px dashed var(--border); border-radius:var(--radius); background:var(--surface-2); color:var(--muted); font-size:var(--text-sm); }
+  #taskSections{ display:grid; gap:var(--s4); }
+  .two-col{ display:grid; gap:var(--s4); grid-template-columns:1fr 1fr; align-items:start; }
+  #taskSections > .panel, .two-col > .panel{ min-width:0; }
+  .task-list{ display:grid; gap:var(--s2); }
+  .task{ border:1px solid var(--divider); border-radius:var(--radius); background:var(--surface-2); padding:var(--s3); display:grid; gap:var(--s2); }
+  .task.overdue{ border-color:var(--late); background:var(--late-soft); }
+  .task.due-today{ border-color:var(--warn); }
+  .task-main{ display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; }
+  .task-text{ flex:1 1 50%; min-width:0; font-weight:600; overflow-wrap:anywhere; cursor:text; }
+  .task-text.done,.sub-text.done{ text-decoration:line-through; color:var(--faint); }
+  .task-prog{ font-size:var(--text-xs); color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .due{ font-size:var(--text-xs); font-weight:700; white-space:nowrap; padding:.2rem .5rem; border-radius:999px; background:var(--surface); color:var(--muted); flex:0 0 auto; }
+  .due.sm{ font-size:.68rem; padding:.15rem .4rem; }
+  .due.warn{ background:var(--warn-soft); color:var(--warn); }
+  .due.late{ background:var(--late-soft); color:var(--late); }
+  .task-status{ width:auto; min-width:132px; flex:0 0 auto; padding:.4rem .5rem; font-size:var(--text-xs); font-weight:700; border-radius:var(--radius); }
+  .task-status.st-complete{ color:var(--green); border-color:var(--green); }
+  .task-status.st-pending{ color:var(--amber); border-color:var(--amber); }
+  .task-status.st-notstarted{ color:var(--muted); }
+  .check{ width:26px; height:26px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:transparent; font-size:.85rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .check.on{ background:var(--green); border-color:var(--green); color:#fff; }
+  .check.sm{ width:22px; height:22px; font-size:.7rem; }
+  .subs{ display:grid; gap:var(--s1); padding-left:calc(26px + var(--s2)); }
+  .sub{ display:flex; align-items:center; gap:var(--s2); }
+  .sub-text{ flex:1; font-size:var(--text-sm); overflow-wrap:anywhere; cursor:text; }
+  .x{ background:transparent; color:var(--pink); font-weight:800; width:26px; height:26px; border-radius:6px; flex:0 0 auto; }
+  .x:hover{ background:var(--pink-soft); }
+  .subedit{ background:transparent; color:var(--muted); width:26px; height:26px; border-radius:6px; flex:0 0 auto; }
+  .subedit:hover{ background:var(--surface); color:var(--text); }
+  .list-tag{ font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:.18rem .5rem; border-radius:999px; background:var(--primary-soft); color:var(--primary); flex:0 0 auto; white-space:nowrap; }
+  .task-meta{ display:grid; grid-template-columns:1fr auto; gap:var(--s2); }
+  .task-meta input{ padding:.4rem .5rem; font-size:var(--text-sm); }
+  .edit-inline{ flex:1; min-width:120px; padding:.35rem .5rem; font-size:var(--text-sm); }
+  .sub-add{ display:flex; gap:var(--s2); margin-top:var(--s1); }
+  .sub-add input{ flex:1; padding:.4rem .55rem; font-size:var(--text-sm); }
+  .btn.sm{ min-height:34px; padding:.35rem .65rem; font-size:var(--text-xs); }
+  .btn-danger.sm{ min-height:34px; padding:.35rem .6rem; font-size:var(--text-xs); }
+  .hidden{ display:none !important; }
+  .bulk{ margin-top:var(--s3); }
+  .bulk textarea{ min-height:72px; font-size:var(--text-sm); }
+  @media (max-width:980px){
+    .log-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .totals-row,.grid-3,.ratio-strip{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .grid-2,.form-grid,.two-col,.task-meta{ grid-template-columns:1fr; }
+    .topbar{ position:static; }
+  }
+
+  .sync-banner{ padding:.75rem 1rem; background:var(--amber-soft); border:1px solid var(--border); border-radius:var(--radius-lg); color:var(--text); font-size:var(--text-sm); display:flex; justify-content:space-between; gap:var(--s3); align-items:flex-start; flex-wrap:wrap; }
+  .sync-banner strong{ color:var(--amber); }
+  .sync-banner .fine{ margin-top:.2rem; }
+  .sync-dot{ width:.55rem; height:.55rem; border-radius:50%; display:inline-block; margin-right:.4rem; background:var(--faint); vertical-align:middle; }
+  .sync-status.ok .sync-dot, .sync-status.flash .sync-dot{ background:var(--green); }
+  .sync-status.failed .sync-dot{ background:var(--pink); }
+  .sync-status.offline .sync-dot{ background:var(--warn); }
+
+  .dash-layout{ display:grid; grid-template-columns:328px minmax(0,1fr); gap:var(--s4); align-items:start; }
+  .dash-layout.collapsed{ grid-template-columns:minmax(0,1fr); }
+  .dash-layout.collapsed .sidebar{ display:none; }
+  .dash-main{ display:grid; gap:var(--s4); min-width:0; }
+  .pane-show{ align-self:start; width:fit-content; }
+  .sidebar{
+    position:sticky; top:5.1rem; z-index:12;
+    width:328px; max-height:calc(100vh - 5.6rem); overflow:auto;
+    background:var(--sidebar); border:1px solid var(--sidebar-edge);
+    border-radius:var(--radius-lg); padding:var(--s3);
+    display:grid; gap:var(--s3); align-content:start;
+    box-shadow:var(--shadow);
+  }
+  .sidebar-head{ display:flex; justify-content:space-between; align-items:center; gap:var(--s2); padding:0 .15rem .15rem; }
+  .sidebar-head strong{ font-size:var(--text-sm); letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .sidebar .panel{ background:var(--surface); margin:0; }
+  .sidebar .panel-head{ margin-bottom:var(--s2); }
+  .sidebar .panel-head h2{ font-size:1.02rem; }
+  .sidebar .task{ padding:var(--s2); }
+  .sidebar .task-status{ min-width:0; width:100%; }
+  .sidebar .task-meta{ grid-template-columns:1fr; }
+  .sidebar .subs{ padding-left:calc(22px + var(--s2)); }
+  .sidebar-scrim{ display:none; }
+  .lead-list{ display:grid; gap:var(--s2); }
+  .lead-row{ border:1px solid var(--divider); border-radius:var(--radius); background:var(--surface-2); padding:.65rem .7rem; display:grid; gap:.15rem; cursor:pointer; }
+  .lead-row:hover{ border-color:var(--primary); }
+  .lead-row-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:var(--s2); }
+  .lead-row strong{ font-size:var(--text-sm); overflow-wrap:anywhere; }
+  .lead-contact{ font-size:var(--text-sm); color:var(--text); overflow-wrap:anywhere; }
+  .lead-notes{ font-size:var(--text-xs); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .modal-overlay{ position:fixed; inset:0; z-index:80; background:rgba(36,31,24,.46); display:flex; align-items:center; justify-content:center; padding:var(--s4); }
+  [data-theme="dark"] .modal-overlay{ background:rgba(0,0,0,.58); }
+  .modal-card{ width:min(440px,100%); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); padding:var(--s5); display:grid; gap:var(--s3); }
+  .modal-card h2{ font-size:var(--text-lg); letter-spacing:-0.01em; }
+  .modal-error{ color:var(--pink); font-size:var(--text-xs); font-weight:700; }
+  @media (max-width:899px){
+    .dash-layout{ grid-template-columns:1fr; }
+    .sidebar{
+      position:fixed; top:0; left:0; bottom:0; z-index:60;
+      width:min(340px,92vw); max-height:100vh; border-radius:0 var(--radius-lg) var(--radius-lg) 0;
+      transform:translateX(0); transition:transform .2s ease;
+    }
+    .dash-layout.collapsed .sidebar{ display:block; transform:translateX(-110%); pointer-events:none; }
+    .sidebar-scrim{ display:none; position:fixed; inset:0; z-index:55; background:rgba(36,31,24,.4); }
+    .dash-layout:not(.collapsed) .sidebar-scrim{ display:block; }
+    .topbar{ position:static; }
+  }
+
+  @media (max-width:560px){
+    .log-grid,.totals-row,.grid-3,.ratio-strip{ grid-template-columns:1fr; }
+  }
+</style>
+<script>
+(function(){
+  try {
+    var raw = localStorage.getItem('cnc-sales-tracker-v2');
+    var t = null;
+    if(raw){ var p = JSON.parse(raw); t = p && p.theme; }
+    if(t !== 'dark' && t !== 'light'){
+      t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  } catch(e){
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+</script>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 34V14l9 6 7-8 7 8 9-6v20"/><path d="M12 30h24"/><path d="M18 20v14"/><path d="M30 20v14"/>
+        </svg>
+      </div>
+      <div>
+        <h1>CNC Sales Tracker</h1>
+        <p id="topDate">Scoreboard, follow-ups, buyers &amp; sellers.</p>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="tabs">
+        <button class="tab active" data-view="dashboard" type="button">Dashboard</button>
+        <button class="tab" data-view="tracker" type="button">Buyers / Sellers</button>
+      </div>
+      <span id="syncStatus" class="save-status sync-status" aria-live="polite"><span class="sync-dot" aria-hidden="true"></span>Connecting…</span>
+      <button class="btn btn-primary" id="reconnectBtn" type="button" hidden>Reconnect sync</button>
+      <button class="btn" id="openFileBtn" type="button" hidden>Connect data file</button>
+      <button class="btn" id="newFileBtn" type="button" hidden>New data file</button>
+      <span id="fileStatus" class="save-status" hidden aria-live="polite"></span>
+      <button class="btn" id="saveBtn" type="button">Save</button>
+      <span id="saveStatus" class="save-status" aria-live="polite"></span>
+      <button class="btn" id="themeBtn" type="button">Theme</button>
+      <button class="btn" id="exportBtn" type="button">Export</button>
+      <label class="btn" for="importFile">Import</label>
+      <input id="importFile" class="hidden" type="file" accept="application/json" />
+    </div>
+  </header>
+
+  <div id="syncBanner" class="sync-banner" role="note">
+    <div>
+      <strong>Bookmark this exact link</strong> so every device stays in sync.
+      <p class="fine">Don’t share this URL — anyone with it can read and change your data. This page is only the app shell; your logs live in a private sync slot named by the <code>#s=</code> in the address bar.</p>
+    </div>
+  </div>
+
+  <section id="dashboard" class="view active">
+    <div class="dash-layout" id="dashLayout">
+    <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
+    <aside class="sidebar" id="sidebar" aria-label="Follow-ups and leads">
+      <div class="sidebar-head">
+        <strong>Work queue</strong>
+        <button class="btn sm" type="button" id="sidebarHideBtn" aria-label="Hide lists">Hide</button>
+      </div>
+      <div id="taskArea" style="display:grid;gap:var(--s3)">
+        <div id="slot-today"></div>
+        <div class="panel" id="leadsPanel">
+          <div class="panel-head">
+            <div>
+              <h2>Leads</h2>
+              <p class="muted" id="leadsSummary">Company, contact, notes — tap to edit.</p>
+            </div>
+            <button class="btn sm btn-primary" type="button" id="sidebarAddLeadBtn">Add lead</button>
+          </div>
+          <div class="lead-list" id="leadList"></div>
+        </div>
+        <div id="slot-deals"></div>
+        <div id="slot-later"></div>
+        <div class="panel" id="completedPanel">
+          <div class="panel-head">
+            <div>
+              <h2>Completed <span id="completedCount" class="muted"></span></h2>
+              <p class="muted">Checked-off rundown items live here.</p>
+            </div>
+            <button class="btn sm" type="button" id="completedToggleBtn">Show</button>
+          </div>
+          <div id="completedList" class="task-list" hidden></div>
+        </div>
+      </div>
+    </aside>
+    <div class="dash-main">
+    <button class="btn sm pane-show" type="button" id="sidebarShowBtn" hidden>Show lists</button>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Scoreboard</h2>
+          <p class="muted" id="todayLabel"></p>
+        </div>
+        <p class="fine">Click a card to log it. Minus undoes the last tap. Add lead opens a form.</p>
+      </div>
+      <div class="log-grid" id="logGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Goals &amp; progress</h2>
+          <p class="muted">Daily, weekly (x5 weekdays), monthly (x22). Custom values stay until you reset.</p>
+        </div>
+        <button class="btn sm" id="resetGoalsBtn" type="button">Reset from daily</button>
+      </div>
+      <div class="grid-3" id="progressGrid"></div>
+      <div class="ratio-strip" id="ratioStrip" style="margin-top:var(--s4)"></div>
+      <div class="table-wrap" style="margin-top:var(--s4)">
+        <table class="goals-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="num">Dials</th>
+              <th class="num">Contacts</th>
+              <th class="num">Emails</th>
+              <th class="num">Leads</th>
+              <th class="num">Quotes</th>
+            </tr>
+          </thead>
+          <tbody id="goalsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>This week</h2><p class="muted" id="weekLabel"></p></div>
+      </div>
+      <div class="totals-row" id="weekTotals"></div>
+      <div class="legend" id="weekLegend"></div>
+      <div class="chart-wrap"><svg id="weekChart" class="chart" viewBox="0 0 720 240" role="img" aria-label="This week activity chart"></svg></div>
+      <div class="table-wrap" style="margin-top:var(--s4)">
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th class="num">Dials</th>
+              <th class="num">Contacts</th>
+              <th class="num">Emails</th>
+              <th class="num">Leads</th>
+              <th class="num">Quotes</th>
+            </tr>
+          </thead>
+          <tbody id="weekTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>This month</h2><p class="muted" id="monthLabel"></p></div>
+      </div>
+      <div class="totals-row" id="monthTotals"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Week of</th>
+              <th class="num">Dials</th>
+              <th class="num">Contacts</th>
+              <th class="num">Emails</th>
+              <th class="num">Leads</th>
+              <th class="num">Quotes</th>
+            </tr>
+          </thead>
+          <tbody id="monthTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <section id="tracker" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="contactFormTitle">Add buyer / seller</h2>
+          <p class="muted">Every field is editable. Same machine types as before.</p>
+        </div>
+      </div>
+      <form id="contactForm" class="form-grid" autocomplete="off">
+        <div class="field"><label for="cType">Type</label>
+          <select id="cType" required><option>Seller</option><option>Buyer</option><option>Both</option></select></div>
+        <div class="field"><label for="cName">Name</label><input id="cName" required /></div>
+        <div class="field"><label for="cCompany">Company</label><input id="cCompany" /></div>
+        <div class="field"><label for="cMethod">Best contact method</label>
+          <select id="cMethod">
+            <option>Text</option><option>Call</option><option>Email</option>
+            <option>Text + Call</option><option>Text + Email</option>
+            <option>Call + Email</option><option>Text + Call + Email</option>
+          </select>
+        </div>
+        <div class="field"><label for="cMachine">Machine type</label><select id="cMachine"></select></div>
+        <div class="field"><label for="cCapacity">Size / capacity</label><input id="cCapacity" /></div>
+        <div class="field"><label for="cBrand">Brand preference</label><input id="cBrand" /></div>
+        <div class="field"><label for="cBudget">Budget</label><input id="cBudget" /></div>
+        <div class="field"><label for="cTimeline">Timeline</label>
+          <select id="cTimeline">
+            <option>Immediate</option><option>30 days</option><option>60-90 days</option>
+            <option>3-6 months</option><option>Long-term</option><option>Unknown</option>
+          </select>
+        </div>
+        <div class="field"><label for="cLocation">Location</label><input id="cLocation" placeholder="CO / Midwest" /></div>
+        <div class="field"><label for="cLast">Last contact</label><input id="cLast" type="date" /></div>
+        <div class="field"><label for="cNext">Next follow-up</label><input id="cNext" type="date" /></div>
+        <div class="field full"><label for="cNotes">Notes</label><textarea id="cNotes"></textarea></div>
+        <div class="full inline">
+          <button class="btn btn-primary" id="contactSubmitBtn" type="submit">Save contact</button>
+          <button class="btn" type="reset">Clear</button>
+          <button class="btn btn-ghost" id="cancelEditBtn" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><div><h2>Filters</h2><p class="muted">Filter your list by machine type and more.</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label for="fType">Type</label>
+          <select id="fType"><option value="">All types</option><option>Seller</option><option>Buyer</option><option>Both</option></select></div>
+        <div class="field"><label for="fMachine">Machine type</label><select id="fMachine"></select></div>
+        <div class="field"><label for="fTimeline">Timeline</label>
+          <select id="fTimeline">
+            <option value="">All timelines</option><option>Immediate</option><option>30 days</option>
+            <option>60-90 days</option><option>3-6 months</option><option>Long-term</option><option>Unknown</option>
+          </select>
+        </div>
+        <div class="field"><label for="fSearch">Search</label><input id="fSearch" placeholder="Name, company, brand, notes" /></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><div><h2>Contacts</h2><p class="muted" id="contactCount"></p></div></div>
+      <div id="contactCards" class="contact-cards"></div>
+    </div>
+  </section>
+</div>
+
+<div id="leadModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle">
+  <div class="modal-card" role="document">
+    <h2 id="leadModalTitle">Add lead</h2>
+    <p class="muted" id="leadModalHint">Company or contact name required. Saving a new lead also counts it on today’s scoreboard.</p>
+    <div class="field"><label for="leadCompany">Company</label><input id="leadCompany" autocomplete="organization" /></div>
+    <div class="field"><label for="leadContact">Contact name</label><input id="leadContact" autocomplete="name" /></div>
+    <div class="field"><label for="leadNotes">Notes</label><textarea id="leadNotes"></textarea></div>
+    <p class="modal-error" id="leadModalError" hidden>Enter a company or a contact name.</p>
+    <div class="inline">
+      <button class="btn btn-primary" type="button" id="leadSaveBtn">Save</button>
+      <button class="btn btn-ghost" type="button" id="leadCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const METRICS = [
+    { key:'dials',    label:'Dials',    verb:'Log dial',    color:'var(--primary)', hint:'They rang it — voicemail, no answer, gatekeeper, hangup, live. All count.' },
+    { key:'contacts', label:'Contacts', verb:'Log contact', color:'var(--brass)',   hint:'A real conversation with a human about a machine.' },
+    { key:'emails',   label:'Emails',   verb:'Log email',   color:'var(--blue)',    hint:'Outbound emails sent today.' },
+    { key:'leads',    label:'Leads',    verb:'Add lead',    color:'var(--green)',   hint:'Buy or sell intent AND a dated next step. Opens a form — does not increment on its own.' },
+    { key:'quotes',   label:'Quotes',   verb:'Log quote',   color:'var(--amber)',   hint:'A quote went out.' }
+  ];
+  const CHART_METRICS = METRICS.map(m => m.key);
+  const MACHINES = ['Fiber Laser','CO2 Laser','Press Brake','Waterjet','Plasma','Tube Laser','Ironworker','Shear','Plate Roll','Angle Roll','Mill','Lathe','Router','Other'];
+  const LISTS = [
+    { key:'today', title:"Today's Follow-ups", placeholder:'Add a follow-up…', hint:'Morning rundown. Check them off as you go.', emptyMsg:'Nothing queued for today. Paste the rundown or add one above.', bulk:true },
+    { key:'deals', title:'Active Deals',       placeholder:'Add a deal…',      hint:'Live opportunities you are working.',         emptyMsg:'No active deals. Add one above.' },
+    { key:'later', title:'Later / This Week',  placeholder:'Add for later…',   hint:'Park it here so today stays clean.',           emptyMsg:'Nothing parked for later.' }
+  ];
+  const STORAGE_KEY = 'cnc-sales-tracker-v2';
+  const STORAGE_KEY_V1 = 'cnc-sales-tracker';
+  const DEFAULT_DAILY = { dials:30, contacts:5, emails:12, leads:1, quotes:0 };
+  const STATUSES = ['Not started', 'Pending / Waiting', 'Complete'];
+  const TIMELINES = ['Immediate','30 days','60–90 days','3–6 months','Long-term','Unknown'];
+
+  const state = { log:[], contacts:[], tasks:[], leadRecords:[], goals: goalsFromDaily(DEFAULT_DAILY), updatedAt: 0 };
+  const SYNC_ID_KEY = 'cnc-sales-tracker-sync-id';
+  const JB_API = 'https://jsonblob.com/api/jsonBlob';
+  const CRUD_API = 'https://crudcrud.com/api/85bfb05a311f4a7db2b7cb9efc25935e';
+  let hydrating = true;
+  let syncId = '';
+  let syncBackend = '';
+  let crudItemId = '';
+  let cloudTimer = 0;
+  let pushing = false;
+  let pendingPush = false;
+
+
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function toLocalISO(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+  function todayISO(){ return toLocalISO(new Date()); }
+  function isoToDate(iso){ return new Date(iso + 'T00:00:00'); }
+  function addDays(iso, n){ const d = isoToDate(iso); d.setDate(d.getDate()+n); return toLocalISO(d); }
+  function weekStartISO(iso){ iso = iso || todayISO(); const d = isoToDate(iso); const day = d.getDay(); const diff = day===0 ? -6 : 1-day; d.setDate(d.getDate()+diff); return toLocalISO(d); }
+  function monthPrefix(iso){ return (iso || todayISO()).slice(0,7); }
+  const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtShort(iso){ const d = isoToDate(iso); return (d.getMonth()+1) + '/' + d.getDate(); }
+  function fmtLong(iso){ const d = isoToDate(iso); return DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+
+  function num(v){ return Number(v) || 0; }
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2,10) + Math.random().toString(36).slice(2,6);
+
+  function emptyDay(date){ return { date:date, dials:0, contacts:0, emails:0, leads:0, quotes:0 }; }
+  function migrateLogRow(r){
+    if(!r || !r.date) return emptyDay(todayISO());
+    return {
+      date: r.date,
+      dials: num(r.dials != null ? r.dials : r.calls),
+      contacts: num(r.contacts),
+      emails: num(r.emails),
+      leads: num(r.leads),
+      quotes: num(r.quotes)
+    };
+  }
+  function dayVals(date){
+    const r = state.log.find(x => x.date===date);
+    return r ? migrateLogRow(r) : emptyDay(date);
+  }
+  function getOrCreateDay(date){
+    let r = state.log.find(x => x.date===date);
+    if(!r){ r = emptyDay(date); state.log.push(r); }
+    else {
+      const m = migrateLogRow(r);
+      r.dials = m.dials; r.contacts = m.contacts; r.emails = m.emails; r.leads = m.leads; r.quotes = m.quotes;
+      delete r.calls;
+    }
+    return r;
+  }
+  function sumDays(dates){
+    const t = emptyDay('');
+    dates.forEach(d => { const v = dayVals(d); METRICS.forEach(m => t[m.key] += num(v[m.key])); });
+    return t;
+  }
+  function currentWeekDays(){ const ws = weekStartISO(); return Array.from({length:7}, (_,i) => addDays(ws, i)); }
+  function currentMonthDates(){
+    const mp = monthPrefix();
+    return state.log.filter(r => r.date && r.date.startsWith(mp)).map(r => r.date);
+  }
+
+  function goalsFromDaily(daily){
+    const d = {}; const w = {}; const mo = {};
+    METRICS.forEach(m => {
+      d[m.key] = num(daily[m.key]);
+      w[m.key] = d[m.key] * 5;
+      mo[m.key] = d[m.key] * 22;
+    });
+    return { daily:d, weekly:w, monthly:mo };
+  }
+  function normalizeGoals(g){
+    const daily = Object.assign({}, DEFAULT_DAILY, g && g.daily);
+    METRICS.forEach(m => daily[m.key] = num(daily[m.key]));
+    const weekly = {}; const monthly = {};
+    METRICS.forEach(m => {
+      weekly[m.key] = (g && g.weekly && g.weekly[m.key] != null) ? num(g.weekly[m.key]) : daily[m.key]*5;
+      monthly[m.key] = (g && g.monthly && g.monthly[m.key] != null) ? num(g.monthly[m.key]) : daily[m.key]*22;
+    });
+    return { daily:daily, weekly:weekly, monthly:monthly };
+  }
+  function mapListKey(list){
+    if(list==='today' || list==='deals' || list==='later') return list;
+    if(list==='todo' || list==='followups') return 'today';
+    return 'later';
+  }
+  function migrateTask(t){
+    t = t || {};
+    const subtasks = Array.isArray(t.subtasks) ? t.subtasks.map(s => ({
+      id: s.id || uid(), text: String(s.text||''), due: s.due||'', done: !!s.done
+    })) : [];
+    return {
+      id: t.id || uid(),
+      list: mapListKey(t.list),
+      text: String(t.text||''),
+      due: t.due || '',
+      status: t.status || (t.done ? 'Complete' : 'Not started'),
+      company: t.company || t.companyName || '',
+      notes: t.notes || '',
+      leadType: t.leadType || '',
+      attempt: t.attempt || '',
+      companyId: t.companyId || '',
+      subtasks: subtasks
+    };
+  }
+
+
+  function stripMeta(p){
+    if(!p || typeof p !== 'object' || Array.isArray(p)) return p;
+    const out = {};
+    Object.keys(p).forEach(k => { if(k !== '_id') out[k] = p[k]; });
+    return out;
+  }
+  function isTrackerPayload(p){
+    return !!(p && typeof p === 'object' && !Array.isArray(p) && (p.version != null || p.log || p.tasks || p.contacts || p.goals || p.leadRecords));
+  }
+  function newSyncId(){
+    if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random()*16|0;
+      return (c==='x'?r:(r&0x3|0x8)).toString(16);
+    });
+  }
+  function parseHash(){
+    const m = String(location.hash||'').match(/[#&]s=([A-Za-z0-9_-]{8,})/);
+    return m ? m[1] : '';
+  }
+  function setHash(id){
+    syncId = id;
+    try{ localStorage.setItem(SYNC_ID_KEY, id); }catch(e){}
+    const next = '#s=' + id;
+    if(location.hash !== next){
+      try{ history.replaceState(null, '', location.pathname + location.search + next); }
+      catch(e){ location.hash = next; }
+    }
+  }
+  function setSyncStatus(text, cls){
+    const el = document.getElementById('syncStatus'); if(!el) return;
+    el.innerHTML = '<span class="sync-dot" aria-hidden="true"></span>' + text;
+    el.className = 'save-status sync-status' + (cls ? ' ' + cls : '');
+  }
+  async function fetchJSON(url, opts){
+    const r = await fetch(url, opts);
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    if(!r.ok){
+      const err = new Error('http ' + r.status);
+      err.status = r.status;
+      err.body = ct.includes('json') ? await r.json().catch(()=>null) : null;
+      throw err;
+    }
+    if(r.status === 204) return null;
+    if(!ct.includes('json')){
+      const err = new Error('not-json');
+      err.status = r.status;
+      throw err;
+    }
+    const text = await r.text();
+    if(!text) return null;
+    return JSON.parse(text);
+  }
+  async function jbCreate(payload){
+    const r = await fetch(JB_API, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    if(!r.ok || !ct.includes('json')){
+      const err = new Error('jsonblob-create ' + r.status);
+      err.status = r.status;
+      throw err;
+    }
+    const loc = r.headers.get('Location') || r.headers.get('X-jsonblob-id') || r.headers.get('x-jsonblob-id') || '';
+    const id = String(loc).split('/').filter(Boolean).pop();
+    if(!id) throw new Error('jsonblob-no-id');
+    syncBackend = 'jsonblob';
+    crudItemId = '';
+    return id;
+  }
+  async function jbGet(id){
+    const data = await fetchJSON(JB_API + '/' + encodeURIComponent(id), { headers:{ 'Accept':'application/json' } });
+    return isTrackerPayload(data) ? stripMeta(data) : null;
+  }
+  async function jbPut(id, payload){
+    await fetchJSON(JB_API + '/' + encodeURIComponent(id), {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    syncBackend = 'jsonblob';
+  }
+  async function crudGet(id){
+    const data = await fetchJSON(CRUD_API + '/' + encodeURIComponent(id), { headers:{ 'Accept':'application/json' } });
+    const arr = Array.isArray(data) ? data : (data ? [data] : []);
+    const items = arr.filter(isTrackerPayload);
+    if(!items.length) return null;
+    items.sort((a,b) => num(b.updatedAt) - num(a.updatedAt));
+    crudItemId = items[0]._id || crudItemId;
+    syncBackend = 'crudcrud';
+    return stripMeta(items[0]);
+  }
+  async function crudCreate(id, payload){
+    const data = await fetchJSON(CRUD_API + '/' + encodeURIComponent(id), {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    crudItemId = data && data._id ? data._id : '';
+    syncBackend = 'crudcrud';
+    return id;
+  }
+  async function crudPut(id, payload){
+    if(!crudItemId){
+      await crudCreate(id, payload);
+      return;
+    }
+    const r = await fetch(CRUD_API + '/' + encodeURIComponent(id) + '/' + encodeURIComponent(crudItemId), {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(r.status === 404){
+      crudItemId = '';
+      await crudCreate(id, payload);
+      return;
+    }
+    if(!r.ok){
+      const err = new Error('crud-put ' + r.status);
+      err.status = r.status;
+      throw err;
+    }
+    syncBackend = 'crudcrud';
+  }
+  async function pullRemote(id){
+    if(syncBackend === 'crudcrud'){
+      try{ const d = await crudGet(id); if(d) return d; }catch(e){}
+    }
+    try{
+      const d = await jbGet(id);
+      if(d){ syncBackend = 'jsonblob'; return d; }
+    }catch(e){
+      if(e && e.status && e.status !== 404) { /* try fallback */ }
+    }
+    try{
+      const d = await crudGet(id);
+      if(d) return d;
+    }catch(e){}
+    return null;
+  }
+  async function createRemote(payload){
+    try{
+      return await jbCreate(payload);
+    }catch(e){
+      const id = newSyncId();
+      await crudCreate(id, payload);
+      return id;
+    }
+  }
+  async function pushRemote(id, payload){
+    const body = stripMeta(payload);
+    if(syncBackend === 'jsonblob'){
+      try{ await jbPut(id, body); return; }catch(e){ /* fall through */ }
+    }
+    if(syncBackend === 'crudcrud'){
+      await crudPut(id, body); return;
+    }
+    try{ await jbPut(id, body); return; }catch(e){}
+    await crudPut(id, body);
+  }
+  function scheduleCloudSave(){
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(pushNow, 550);
+  }
+  async function pushNow(){
+    if(!navigator.onLine){ setSyncStatus('Offline', 'offline'); return; }
+    if(!syncId){ return; }
+    if(pushing){ pendingPush = true; return; }
+    pushing = true;
+    setSyncStatus('Saving…', '');
+    try{
+      await pushRemote(syncId, serialize());
+      setSyncStatus('Synced', 'ok');
+    }catch(e){
+      setSyncStatus('Sync failed', 'failed');
+    }
+    pushing = false;
+    if(pendingPush){ pendingPush = false; scheduleCloudSave(); }
+  }
+  async function initSync(){
+    let id = parseHash();
+    if(!id){
+      try{ id = localStorage.getItem(SYNC_ID_KEY) || ''; }catch(e){ id = ''; }
+    }
+    if(id){
+      setHash(id);
+      if(!navigator.onLine){ setSyncStatus('Offline', 'offline'); hydrating = false; return; }
+      setSyncStatus('Syncing…', '');
+      try{
+        const remote = await pullRemote(id);
+        const localTs = state.updatedAt || 0;
+        const remoteTs = remote ? num(remote.updatedAt) : 0;
+        if(remote && remoteTs > localTs){
+          hydrating = true;
+          applyPayload(remote);
+          try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); }catch(e){}
+          render();
+          hydrating = false;
+        } else if(!remote || localTs > remoteTs){
+          hydrating = false;
+          await pushRemote(id, serialize());
+        }
+        setSyncStatus('Synced', 'ok');
+      }catch(e){
+        setSyncStatus(navigator.onLine ? 'Sync failed' : 'Offline', navigator.onLine ? 'failed' : 'offline');
+      }
+    } else {
+      if(!navigator.onLine){ setSyncStatus('Offline', 'offline'); hydrating = false; return; }
+      setSyncStatus('Creating sync…', '');
+      try{
+        if(!state.updatedAt) state.updatedAt = Date.now();
+        const newId = await createRemote(serialize());
+        setHash(newId);
+        setSyncStatus('Synced — bookmark this link', 'ok');
+      }catch(e){
+        setSyncStatus('Sync failed', 'failed');
+      }
+    }
+    hydrating = false;
+  }
+
+  function migrateLead(r){
+    r = r || {};
+    return {
+      id: r.id || uid(),
+      company: String(r.company || ''),
+      contactName: String(r.contactName || ''),
+      notes: String(r.notes || ''),
+      date: r.date || '',
+      createdAt: num(r.createdAt) || Date.now()
+    };
+  }
+  function serialize(){
+    return {
+      version: 2,
+      updatedAt: state.updatedAt || 0,
+      theme: document.documentElement.getAttribute('data-theme') || 'light',
+      log: state.log.map(migrateLogRow),
+      contacts: state.contacts,
+      tasks: state.tasks,
+      leadRecords: Array.isArray(state.leadRecords) ? state.leadRecords.map(migrateLead) : [],
+      goals: state.goals
+    };
+  }
+  function applyPayload(p){
+    p = p || {};
+    state.log = (Array.isArray(p.log) ? p.log : []).map(migrateLogRow);
+    state.contacts = Array.isArray(p.contacts) ? p.contacts : [];
+    state.tasks = (Array.isArray(p.tasks) ? p.tasks : []).map(migrateTask);
+    state.leadRecords = (Array.isArray(p.leadRecords) ? p.leadRecords : []).map(migrateLead);
+    state.goals = normalizeGoals(p.goals);
+    state.updatedAt = num(p.updatedAt);
+    if(p.theme==='dark' || p.theme==='light'){
+      document.documentElement.setAttribute('data-theme', p.theme);
+    }
+  }
+
+  function saveState(manual){
+    try{
+      if(!hydrating) state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize()));
+      const t = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      setStatus(manual ? 'Saved' : 'Saved ' + t, manual ? 'flash' : '');
+    }catch(e){ setStatus('Not saved — storage blocked', 'failed'); }
+    if(!hydrating){
+      if(fileHandle) scheduleWrite();
+      scheduleCloudSave();
+    }
+  }
+  function loadState(){
+    try{
+      const v2 = localStorage.getItem(STORAGE_KEY);
+      if(v2){ applyPayload(JSON.parse(v2)); return; }
+      const v1 = localStorage.getItem(STORAGE_KEY_V1);
+      if(v1){ applyPayload(JSON.parse(v1)); }
+    }catch(e){}
+  }
+  function setStatus(text, cls){
+    const el = document.getElementById('saveStatus'); if(!el) return;
+    el.textContent = text; el.className = 'save-status' + (cls ? ' '+cls : '');
+    if(cls==='flash') setTimeout(()=>el.classList.remove('flash'), 1400);
+  }
+
+  function render(){
+    document.getElementById('topDate').textContent = fmtLong(todayISO());
+    renderLogCards();
+    renderProgress();
+    renderRatios();
+    renderGoals();
+    renderTasks();
+    renderLeads();
+    renderWeek();
+    renderMonth();
+    renderContacts();
+    saveState();
+  }
+
+  function renderLogCards(){
+    document.getElementById('todayLabel').textContent = fmtLong(todayISO());
+    const today = dayVals(todayISO());
+    document.getElementById('logGrid').innerHTML = METRICS.map(m =>
+      '<div class="log-card" data-log="' + m.key + '">' +
+        '<div class="lc-top"><span class="lc-label">' + m.label + '</span><span class="lc-dot" style="background:' + m.color + '"></span></div>' +
+        '<div class="lc-value" id="val-' + m.key + '">' + num(today[m.key]) + '</div>' +
+        '<div class="lc-controls">' +
+          '<button class="lc-log" type="button" data-log="' + m.key + '">' + m.verb + '</button>' +
+          '<button class="lc-minus" type="button" data-unlog="' + m.key + '" aria-label="Undo ' + m.label + '">−</button>' +
+        '</div>' +
+        '<div class="lc-sub">' + m.hint + '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function pct(actual, goal){
+    if(!goal) return null;
+    return Math.round((actual / goal) * 100);
+  }
+  function barWidth(actual, goal){
+    if(!goal) return 0;
+    return Math.max(0, Math.min(100, (actual / goal) * 100));
+  }
+  function progressBlock(title, actuals, goals){
+    return '<div class="prog-block">' +
+      '<h3 style="font-size:var(--text-sm);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)">' + title + '</h3>' +
+      METRICS.map(m => {
+        const a = num(actuals[m.key]); const g = num(goals[m.key]);
+        const p = pct(a, g);
+        const pLabel = p == null ? '—' : (p + '%');
+        return '<div class="prog-row">' +
+          '<div class="prog-meta"><span class="k">' + m.label + '</span><span class="v">' + a + ' / ' + g + ' · ' + pLabel + '</span></div>' +
+          '<div class="bar"><i style="width:' + barWidth(a,g) + '%;background:' + m.color + '"></i></div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+  function renderProgress(){
+    const today = dayVals(todayISO());
+    const week = sumDays(currentWeekDays());
+    const month = sumDays(currentMonthDates());
+    document.getElementById('progressGrid').innerHTML =
+      progressBlock('Today', today, state.goals.daily) +
+      progressBlock('This week', week, state.goals.weekly) +
+      progressBlock('This month', month, state.goals.monthly);
+  }
+  function ratioLabel(numr, den){
+    if(!den) return '—';
+    return (numr/den).toFixed(2);
+  }
+  function ratioSub(numr, den, label){
+    if(!den) return label + ' · —';
+    const p = Math.round((numr/den)*100);
+    return label + ' · ' + numr + '/' + den + ' · ' + p + '%';
+  }
+  function renderRatios(){
+    const week = sumDays(currentWeekDays());
+    const all = sumDays(state.log.map(r => r.date));
+    const items = [
+      { k:'Contacts / dials', n:'contacts', d:'dials' },
+      { k:'Leads / contacts', n:'leads', d:'contacts' },
+      { k:'Leads / dials',    n:'leads', d:'dials' }
+    ];
+    document.getElementById('ratioStrip').innerHTML = items.map(it =>
+      '<div class="ratio-card"><div class="k">' + it.k + '</div>' +
+      '<div class="v">' + ratioLabel(week[it.n], week[it.d]) + '</div>' +
+      '<div class="s">' + esc(ratioSub(week[it.n], week[it.d], 'this week')) + '</div>' +
+      '<div class="s">' + esc(ratioSub(all[it.n], all[it.d], 'all time')) + '</div></div>'
+    ).join('');
+  }
+  function renderGoals(){
+    const rows = [
+      { period:'daily',   label:'Daily' },
+      { period:'weekly',  label:'Weekly' },
+      { period:'monthly', label:'Monthly' }
+    ];
+    document.getElementById('goalsBody').innerHTML = rows.map(row =>
+      '<tr><td class="lbl">' + row.label + '</td>' +
+      METRICS.map(m =>
+        '<td class="num"><input type="number" min="0" step="1" data-period="' + row.period + '" data-key="' + m.key + '" value="' + num(state.goals[row.period][m.key]) + '" /></td>'
+      ).join('') + '</tr>'
+    ).join('');
+  }
+
+  function dueChip(due, inactive, small){
+    if(!due) return '';
+    const t = todayISO();
+    let cls = '', word = 'Due';
+    if(!inactive){
+      if(t > due){ cls = ' late'; word = 'Overdue'; }
+      else if(t === due){ cls = ' late'; word = 'Due today'; }
+      else if(t === addDays(due, -1)){ cls = ' warn'; }
+    }
+    const label = word === 'Due today' ? word : (word + ' ' + fmtShort(due));
+    return '<span class="due' + cls + (small?' sm':'') + '">' + label + '</span>';
+  }
+  function listTitle(key){ const l = LISTS.find(x => x.key===key); return l ? l.title : key; }
+  function taskCardMarkup(t, tag){
+    const complete = t.status === 'Complete';
+    const total = t.subtasks.length, done = t.subtasks.filter(s => s.done).length;
+    const stClass = complete ? 'st-complete' : (t.status === 'Pending / Waiting' ? 'st-pending' : 'st-notstarted');
+    const overdue = !complete && t.due && t.due < todayISO();
+    const dueToday = !complete && t.due === todayISO();
+    const extraBits = [t.leadType, t.attempt, t.companyId].filter(Boolean);
+    const extra = extraBits.length ? '<div class="fine">' + extraBits.map(esc).join(' · ') + '</div>' : '';
+    return '<div class="task' + (overdue?' overdue':'') + (dueToday?' due-today':'') + '">' +
+      '<div class="task-main">' +
+        (tag ? '<span class="list-tag">' + esc(tag) + '</span>' : '') +
+        '<button class="check ' + (complete?'on':'') + '" type="button" data-toggle-task="' + t.id + '" aria-label="Toggle complete">✓</button>' +
+        '<span class="task-text ' + (complete?'done':'') + '" data-rename-task="' + t.id + '" title="Click to rename">' + esc(t.text) + '</span>' +
+        dueChip(t.due, complete) +
+        (total ? '<span class="task-prog">' + done + '/' + total + '</span>' : '') +
+        '<select class="task-status ' + stClass + '" data-status-task="' + t.id + '" aria-label="Status">' +
+          STATUSES.map(s => '<option' + (s===t.status?' selected':'') + '>' + s + '</option>').join('') +
+        '</select>' +
+        '<button class="btn btn-danger sm" type="button" data-del-task="' + t.id + '">Delete</button>' +
+      '</div>' +
+      '<div class="task-meta">' +
+        '<input type="text" placeholder="Company (optional)" data-company-task="' + t.id + '" value="' + esc(t.company||'') + '" />' +
+        '<input type="date" title="Due date" data-due-task="' + t.id + '" value="' + esc(t.due||'') + '" />' +
+      '</div>' + extra +
+      '<div class="subs">' +
+        t.subtasks.map(s =>
+          '<div class="sub">' +
+            '<button class="check sm ' + (s.done?'on':'') + '" type="button" data-toggle-sub="' + t.id + ':' + s.id + '" aria-label="Toggle subtask">✓</button>' +
+            '<span class="sub-text ' + (s.done?'done':'') + '" data-rename-sub="' + t.id + ':' + s.id + '" title="Click to rename">' + esc(s.text) + '</span>' +
+            dueChip(s.due, s.done, true) +
+            '<button class="subedit" type="button" data-rename-sub="' + t.id + ':' + s.id + '" aria-label="Rename subtask" title="Rename">✎</button>' +
+            '<button class="x" type="button" data-del-sub="' + t.id + ':' + s.id + '" aria-label="Delete subtask">✕</button>' +
+          '</div>'
+        ).join('') +
+        '<div class="sub-add">' +
+          '<input type="text" placeholder="Add subtask…" data-subinput="' + t.id + '" />' +
+          '<input type="date" title="Subtask due (optional)" data-subdue="' + t.id + '" style="max-width:150px" />' +
+          '<button class="btn sm" type="button" data-add-sub="' + t.id + '">Add</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function isFolded(key){
+    try{
+      const v = localStorage.getItem('cnc-fold-' + key);
+      if(v === '0') return false;
+      if(v === '1') return true;
+    }catch(e){}
+    return key === 'later' || key === 'completed';
+  }
+  function panelHTML(l, opts){
+    opts = opts || {};
+    const folded = !!opts.folded;
+    const bulk = l.bulk
+      ? '<div class="bulk"><label class="field"><span style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Paste follow-ups (one per line)</span>' +
+        '<textarea data-bulk="' + l.key + '" placeholder="Acme — call back on the 6k laser"></textarea></label>' +
+        '<div class="inline" style="margin-top:var(--s2)"><button class="btn sm btn-primary" type="button" data-bulkadd="' + l.key + '">Add pasted lines</button></div></div>'
+      : '';
+    const foldBtn = opts.foldable
+      ? '<button class="btn sm" type="button" data-fold="' + l.key + '">' + (folded ? 'Show' : 'Hide') + '</button>'
+      : '<button class="btn sm btn-danger" type="button" data-clear-list="' + l.key + '">Clear list</button>';
+    const clearInside = opts.foldable
+      ? '<div class="inline" style="margin-bottom:var(--s2)"><button class="btn sm btn-danger" type="button" data-clear-list="' + l.key + '">Clear list</button></div>'
+      : '';
+    return '<div class="panel">' +
+      '<div class="panel-head"><div><h2>' + l.title + '</h2><p class="muted" data-listsummary="' + l.key + '"></p></div>' +
+      foldBtn + '</div>' +
+      '<div data-foldbody="' + l.key + '"' + (folded ? ' hidden' : '') + '>' +
+      clearInside +
+      '<div class="inline" style="margin-bottom:var(--s3)">' +
+        '<input class="task-new-text" data-list="' + l.key + '" placeholder="' + l.placeholder + '" style="flex:1;min-width:120px" />' +
+        '<input class="task-new-due" data-list="' + l.key + '" type="date" title="Due date (optional)" style="max-width:170px" />' +
+        '<button class="btn btn-primary task-new-btn" data-list="' + l.key + '" type="button">Add</button>' +
+      '</div>' + bulk +
+      '<div class="task-list" data-listcontainer="' + l.key + '" style="margin-top:var(--s3)"></div>' +
+      '</div>' +
+    '</div>';
+  }
+  function buildTaskSections(){
+    ['today','deals','later'].forEach(k => {
+      const l = LISTS.find(x => x.key === k);
+      const foldable = k === 'later';
+      const slot = document.getElementById('slot-' + k);
+      if(slot) slot.innerHTML = panelHTML(l, { foldable: foldable, folded: foldable && isFolded('later') });
+    });
+  }
+  function snippet(s, n){
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if(!s) return '';
+    if(s.length <= n) return s;
+    return s.slice(0, n).replace(/\s+\S*$/, '').trim() + '…';
+  }
+  function renderLeads(){
+    const list = Array.isArray(state.leadRecords) ? state.leadRecords.slice() : [];
+    list.sort((a,b) => num(b.createdAt) - num(a.createdAt));
+    const el = document.getElementById('leadList');
+    const sum = document.getElementById('leadsSummary');
+    if(sum) sum.textContent = list.length ? (list.length + ' lead' + (list.length===1?'':'s') + ' · tap to edit') : 'Company, contact, notes — tap Add lead.';
+    if(!el) return;
+    el.innerHTML = list.length ? list.map(r => {
+      const company = r.company || 'No company';
+      const contact = r.contactName || '';
+      const notes = snippet(r.notes, 72);
+      const date = r.date ? fmtShort(r.date) : '';
+      return '<div class="lead-row" data-edit-lead="' + esc(r.id) + '">' +
+        '<div class="lead-row-top"><strong>' + esc(company) + '</strong>' +
+          '<button class="x" type="button" data-del-lead="' + esc(r.id) + '" aria-label="Delete lead">✕</button></div>' +
+        (contact ? '<div class="lead-contact">' + esc(contact) + '</div>' : '') +
+        (notes ? '<div class="lead-notes">' + esc(notes) + '</div>' : '') +
+        (date ? '<div class="fine">' + esc(date) + '</div>' : '') +
+      '</div>';
+    }).join('') : '<div class="empty">No leads yet. Use Add lead on the scoreboard.</div>';
+  }
+  function renderTasks(){
+    state.tasks = state.tasks.map(migrateTask);
+    LISTS.forEach(l => {
+      const active = state.tasks.filter(t => t.list === l.key && t.status !== 'Complete');
+      const sEl = document.querySelector('[data-listsummary="' + l.key + '"]');
+      const cEl = document.querySelector('[data-listcontainer="' + l.key + '"]');
+      if(sEl) sEl.textContent = active.length ? (active.length + ' open · ' + l.hint) : l.hint;
+      if(cEl) cEl.innerHTML = active.length ? active.map(t => taskCardMarkup(t)).join('') : '<div class="empty">' + l.emptyMsg + '</div>';
+    });
+    const done = state.tasks.filter(t => t.status === 'Complete');
+    document.getElementById('completedCount').textContent = '(' + done.length + ')';
+    document.getElementById('completedList').innerHTML = done.length
+      ? done.map(t => taskCardMarkup(t, listTitle(t.list))).join('')
+      : '<div class="empty">Nothing completed yet. Check a follow-up off as you go.</div>';
+  }
+
+  function statMarkup(t){
+    return METRICS.map(m => '<div class="stat"><div class="k">' + m.label + '</div><div class="v">' + num(t[m.key]) + '</div></div>').join('');
+  }
+  function renderWeek(){
+    const days = currentWeekDays();
+    document.getElementById('weekLabel').textContent = 'Week of ' + fmtShort(days[0]) + ' – ' + fmtShort(days[6]) + ' (Mon–Sun)';
+    const totals = sumDays(days);
+    document.getElementById('weekTotals').innerHTML = statMarkup(totals);
+    document.getElementById('weekLegend').innerHTML = METRICS.map(m =>
+      '<span><i style="background:' + m.color + '"></i>' + m.label + '</span>'
+    ).join('');
+    document.getElementById('weekTableBody').innerHTML =
+      days.map(d => {
+        const v = dayVals(d); const isToday = d===todayISO();
+        return '<tr class="' + (isToday?'today-row':'') + '">' +
+          '<td>' + DOW[isoToDate(d).getDay()] + ' ' + fmtShort(d) + (isToday?' · today':'') + '</td>' +
+          METRICS.map(m => '<td class="num">' + num(v[m.key]) + '</td>').join('') + '</tr>';
+      }).join('') +
+      '<tr class="total-row"><td>Total</td>' + METRICS.map(m => '<td class="num">' + num(totals[m.key]) + '</td>').join('') + '</tr>';
+    drawWeekChart(days);
+  }
+  function drawWeekChart(days){
+    const W=720, H=240, padL=34, padR=12, padT=14, padB=30;
+    const plotW = W-padL-padR, plotH = H-padT-padB;
+    let max = 0;
+    days.forEach(d => { const v = dayVals(d); CHART_METRICS.forEach(k => max = Math.max(max, num(v[k]))); });
+    max = Math.max(max, 4);
+    const niceMax = Math.ceil(max/4)*4;
+    const groupW = plotW/7;
+    const n = CHART_METRICS.length;
+    const barW = groupW * 0.13;
+    const gap = groupW * 0.03;
+    const cluster = n*barW + (n-1)*gap;
+    const y = val => padT + plotH - (val/niceMax)*plotH;
+    let svg = '';
+    for(let i=0;i<=4;i++){
+      const gy = padT + plotH - (i/4)*plotH; const lbl = Math.round(niceMax*i/4);
+      svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W-padR) + '" y2="' + gy + '" stroke="var(--divider)" stroke-width="1"/>';
+      svg += '<text x="' + (padL-6) + '" y="' + (gy+3) + '" text-anchor="end" font-size="10" fill="var(--faint)">' + lbl + '</text>';
+    }
+    days.forEach((d,i) => {
+      const v = dayVals(d);
+      const gx = padL + i*groupW;
+      const start = gx + (groupW-cluster)/2;
+      CHART_METRICS.forEach((k,j) => {
+        const val = num(v[k]);
+        const bx = start + j*(barW+gap);
+        const by = y(val); const bh = padT+plotH-by;
+        const color = METRICS.find(m => m.key===k).color;
+        svg += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0,bh).toFixed(1) + '" rx="2" fill="' + color + '"/>';
+      });
+      const isToday = d===todayISO();
+      svg += '<text x="' + (gx+groupW/2).toFixed(1) + '" y="' + (H-10) + '" text-anchor="middle" font-size="10" font-weight="' + (isToday?'700':'400') + '" fill="' + (isToday?'var(--text)':'var(--muted)') + '">' + DOW[isoToDate(d).getDay()] + '</text>';
+    });
+    document.getElementById('weekChart').innerHTML = svg;
+  }
+  function renderMonth(){
+    const mp = monthPrefix();
+    const d = isoToDate(todayISO());
+    document.getElementById('monthLabel').textContent = MON[d.getMonth()] + ' ' + d.getFullYear();
+    const monthRows = state.log.filter(r => r.date && r.date.startsWith(mp));
+    const totals = sumDays(monthRows.map(r => r.date));
+    document.getElementById('monthTotals').innerHTML = statMarkup(totals);
+    const byWeek = {};
+    monthRows.forEach(r => { const ws = weekStartISO(r.date); (byWeek[ws] = byWeek[ws] || []).push(r.date); });
+    const weekKeys = Object.keys(byWeek).sort();
+    const body = weekKeys.map(ws => {
+      const t = sumDays(byWeek[ws]);
+      return '<tr><td>' + fmtShort(ws) + '</td>' + METRICS.map(m => '<td class="num">' + num(t[m.key]) + '</td>').join('') + '</tr>';
+    }).join('');
+    document.getElementById('monthTableBody').innerHTML = weekKeys.length
+      ? body + '<tr class="total-row"><td>Month total</td>' + METRICS.map(m => '<td class="num">' + num(totals[m.key]) + '</td>').join('') + '</tr>'
+      : '<tr><td colspan="6"><div class="empty">No activity logged this month yet. Tap the scoreboard cards above.</div></td></tr>';
+  }
+
+  function fillMachineSelects(){
+    document.getElementById('cMachine').innerHTML = MACHINES.map(m => '<option>' + m + '</option>').join('');
+    document.getElementById('fMachine').innerHTML = '<option value="">All machine types</option>' + MACHINES.map(m => '<option>' + m + '</option>').join('');
+    const cT = document.getElementById('cTimeline');
+    const fT = document.getElementById('fTimeline');
+    cT.innerHTML = TIMELINES.map(v => '<option>' + v + '</option>').join('');
+    fT.innerHTML = '<option value="">All timelines</option>' + TIMELINES.map(v => '<option>' + v + '</option>').join('');
+  }
+  const filters = () => ({
+    type: document.getElementById('fType').value,
+    machine: document.getElementById('fMachine').value,
+    timeline: document.getElementById('fTimeline').value,
+    search: document.getElementById('fSearch').value.trim().toLowerCase()
+  });
+  function renderContacts(){
+    const f = filters();
+    const list = state.contacts.filter(c => {
+      const hay = [c.name,c.company,c.brand,c.notes,c.location,c.capacity].join(' ').toLowerCase();
+      return (!f.type || c.type===f.type) && (!f.machine || c.machine===f.machine) &&
+             (!f.timeline || c.timeline===f.timeline) && (!f.search || hay.includes(f.search));
+    });
+    document.getElementById('contactCount').textContent =
+      list.length + ' of ' + state.contacts.length + ' contact' + (state.contacts.length===1?'':'s');
+    const cls = t => t==='Seller'?'seller':t==='Buyer'?'buyer':'both';
+    document.getElementById('contactCards').innerHTML = list.length ? list.map(c =>
+      '<article class="contact-card">' +
+        '<div class="cc-head">' +
+          '<div style="min-width:0"><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.company||'No company') + '</div></div>' +
+          '<span class="chip ' + cls(c.type) + '">' + esc(c.type) + '</span>' +
+        '</div>' +
+        '<div class="cc-grid">' +
+          '<div class="cc-field"><span class="cc-k">Machine</span><span class="cc-v">' + esc(c.machine||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Capacity</span><span class="cc-v">' + esc(c.capacity||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Brand</span><span class="cc-v">' + esc(c.brand||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Budget</span><span class="cc-v">' + esc(c.budget||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Timeline</span><span class="cc-v">' + esc(c.timeline||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Method</span><span class="cc-v">' + esc(c.method||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Location</span><span class="cc-v">' + esc(c.location||'—') + '</span></div>' +
+          '<div class="cc-field"><span class="cc-k">Last / Next</span><span class="cc-v">' + (c.last?fmtShort(c.last):'—') + ' → ' + (c.next?fmtShort(c.next):'—') + '</span></div>' +
+        '</div>' +
+        (c.notes ? '<div class="cc-notes">' + esc(c.notes) + '</div>' : '') +
+        '<div class="cc-foot"><button class="btn sm" type="button" data-edit="' + esc(c.id) + '">Edit</button><button class="btn btn-danger sm" type="button" data-del="' + esc(c.id) + '">Delete</button></div>' +
+      '</article>'
+    ).join('') : '<div class="empty">No contacts match your filters. Add one above.</div>';
+  }
+
+  document.querySelectorAll('[data-view]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.view).classList.add('active');
+  }));
+
+  function bumpVal(key){
+    const el = document.getElementById('val-' + key);
+    if(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+  document.getElementById('logGrid').addEventListener('click', e => {
+    const minus = e.target.closest('[data-unlog]');
+    const hit = e.target.closest('[data-log]');
+    if(!minus && !hit) return;
+    e.stopPropagation();
+    const row = getOrCreateDay(todayISO());
+    if(minus){
+      const k = minus.getAttribute('data-unlog');
+      row[k] = Math.max(0, num(row[k]) - 1);
+      render(); bumpVal(k);
+      return;
+    }
+    const k = hit.getAttribute('data-log');
+    if(k === 'leads'){ openLeadModal(); return; }
+    row[k] = num(row[k]) + 1;
+    render(); bumpVal(k);
+  });
+
+  document.getElementById('goalsBody').addEventListener('input', e => {
+    const el = e.target;
+    const period = el.getAttribute('data-period');
+    const key = el.getAttribute('data-key');
+    if(!period || !key) return;
+    state.goals[period][key] = Math.max(0, num(el.value));
+    saveState();
+    renderProgress();
+    renderRatios();
+  });
+  document.getElementById('resetGoalsBtn').addEventListener('click', () => {
+    if(!confirm('Recalculate weekly (x5) and monthly (x22) from the current daily goals? Daily numbers stay as they are.')) return;
+    const next = goalsFromDaily(state.goals.daily);
+    state.goals.weekly = next.weekly;
+    state.goals.monthly = next.monthly;
+    render();
+  });
+
+  function addTask(listKey){
+    const textEl = document.querySelector('.task-new-text[data-list="' + listKey + '"]');
+    const dueEl = document.querySelector('.task-new-due[data-list="' + listKey + '"]');
+    const text = textEl.value.trim(); if(!text) return;
+    state.tasks.unshift({ id: uid(), list: listKey, text: text, due: dueEl.value || '', status: 'Not started', company:'', subtasks: [] });
+    textEl.value = ''; dueEl.value = ''; render(); textEl.focus();
+  }
+  function bulkAdd(listKey){
+    const ta = document.querySelector('[data-bulk="' + listKey + '"]');
+    if(!ta) return;
+    const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if(!lines.length) return;
+    lines.reverse().forEach(text => {
+      state.tasks.unshift({ id: uid(), list: listKey, text: text, due:'', status:'Not started', company:'', subtasks: [] });
+    });
+    ta.value = '';
+    render();
+  }
+  function addSubtask(taskId){
+    const input = document.querySelector('[data-subinput="' + taskId + '"]');
+    const dueEl = document.querySelector('[data-subdue="' + taskId + '"]');
+    const text = input ? input.value.trim() : ''; if(!text) return;
+    const task = state.tasks.find(t => t.id === taskId); if(!task) return;
+    task.subtasks.push({ id: uid(), text: text, due: dueEl ? dueEl.value || '' : '', done: false });
+    render();
+    const again = document.querySelector('[data-subinput="' + taskId + '"]');
+    if(again) again.focus();
+  }
+  function inlineEdit(span, current, commit){
+    const input = document.createElement('input');
+    input.type = 'text'; input.value = current; input.className = 'edit-inline';
+    span.replaceWith(input);
+    input.focus(); input.select();
+    let settled = false;
+    const finish = save => {
+      if(settled) return; settled = true;
+      if(save){ const v = input.value.trim(); if(v) commit(v); }
+      render();
+    };
+    input.addEventListener('keydown', ev => {
+      if(ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
+      else if(ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+  function startRenameTask(id, ctx){
+    const t = state.tasks.find(x => x.id === id); if(!t) return;
+    const span = ctx.closest('.task').querySelector('.task-text');
+    if(span) inlineEdit(span, t.text, v => { t.text = v; });
+  }
+  function startRenameSub(combo, ctx){
+    const parts = combo.split(':');
+    const t = state.tasks.find(x => x.id === parts[0]); const s = t && t.subtasks.find(x => x.id === parts[1]);
+    if(!s) return;
+    const span = ctx.closest('.sub').querySelector('.sub-text');
+    if(span) inlineEdit(span, s.text, v => { s.text = v; });
+  }
+
+  const taskArea = document.getElementById('taskArea');
+  document.getElementById('completedToggleBtn').addEventListener('click', () => {
+    const list = document.getElementById('completedList');
+    const hidden = list.hasAttribute('hidden');
+    if(hidden) list.removeAttribute('hidden'); else list.setAttribute('hidden', '');
+    document.getElementById('completedToggleBtn').textContent = hidden ? 'Hide' : 'Show';
+    try{ localStorage.setItem('cnc-fold-completed', hidden ? '0' : '1'); }catch(err){}
+  });
+  taskArea.addEventListener('keydown', e => {
+    const d = e.target.dataset || {};
+    if(e.key !== 'Enter') return;
+    if(e.target.classList.contains('task-new-text')){ e.preventDefault(); addTask(d.list); }
+    else if(d.subinput){ e.preventDefault(); addSubtask(d.subinput); }
+  });
+  taskArea.addEventListener('change', e => {
+    const d = e.target.dataset || {};
+    if(d.statusTask){
+      const t = state.tasks.find(x => x.id === d.statusTask);
+      if(t){ t.status = e.target.value; render(); }
+    } else if(d.dueTask){
+      const t = state.tasks.find(x => x.id === d.dueTask);
+      if(t){ t.due = e.target.value; render(); }
+    }
+  });
+  taskArea.addEventListener('input', e => {
+    const d = e.target.dataset || {};
+    if(d.companyTask){
+      const t = state.tasks.find(x => x.id === d.companyTask);
+      if(t){ t.company = e.target.value; saveState(); }
+    }
+  });
+  taskArea.addEventListener('click', e => {
+    const tEl = e.target.closest('[data-rename-task], [data-rename-sub], [data-del-task], [data-add-sub], [data-toggle-sub], [data-del-sub], [data-toggle-task], .task-new-btn, [data-bulkadd], [data-clear-list], [data-fold]');
+    if(!tEl) return;
+    const d = tEl.dataset;
+    if(tEl.classList.contains('task-new-btn')){ addTask(d.list); }
+    else if(d.bulkadd){ bulkAdd(d.bulkadd); }
+    else if(d.fold){
+      const body = document.querySelector('[data-foldbody="' + d.fold + '"]');
+      if(!body) return;
+      const hidden = body.hasAttribute('hidden');
+      if(hidden) body.removeAttribute('hidden'); else body.setAttribute('hidden', '');
+      tEl.textContent = hidden ? 'Hide' : 'Show';
+      try{ localStorage.setItem('cnc-fold-' + d.fold, hidden ? '0' : '1'); }catch(err){}
+    }
+    else if(d.clearList){
+      const open = state.tasks.filter(x => x.list === d.clearList && x.status !== 'Complete');
+      if(!open.length) return;
+      if(!confirm('Clear all open items from "' + listTitle(d.clearList) + '"? Completed items stay.')) return;
+      state.tasks = state.tasks.filter(x => !(x.list === d.clearList && x.status !== 'Complete'));
+      render();
+    }
+    else if(d.toggleTask){
+      const t = state.tasks.find(x => x.id === d.toggleTask);
+      if(t){ t.status = t.status === 'Complete' ? 'Not started' : 'Complete'; render(); }
+    }
+    else if(d.renameTask && (tEl.tagName === 'BUTTON' || tEl.classList.contains('task-text'))){ startRenameTask(d.renameTask, tEl); }
+    else if(d.delTask){
+      const t = state.tasks.find(x => x.id === d.delTask);
+      if(t && t.subtasks && t.subtasks.length){
+        if(!confirm('Delete this item and its ' + t.subtasks.length + ' subtask(s)?')) return;
+      }
+      state.tasks = state.tasks.filter(x => x.id !== d.delTask); render();
+    }
+    else if(d.addSub){ addSubtask(d.addSub); }
+    else if(d.renameSub){ startRenameSub(d.renameSub, tEl); }
+    else if(d.toggleSub){
+      const parts = d.toggleSub.split(':');
+      const t = state.tasks.find(x => x.id === parts[0]); const s = t && t.subtasks.find(x => x.id === parts[1]);
+      if(s){ s.done = !s.done; render(); }
+    }
+    else if(d.delSub){
+      const parts = d.delSub.split(':');
+      const t = state.tasks.find(x => x.id === parts[0]);
+      if(t){ t.subtasks = t.subtasks.filter(x => x.id !== parts[1]); render(); }
+    }
+  });
+
+  let editingId = null;
+  function readContactForm(){
+    return {
+      type: cType.value, name: cName.value.trim(), company: cCompany.value.trim(),
+      method: cMethod.value, machine: cMachine.value, capacity: cCapacity.value.trim(),
+      brand: cBrand.value.trim(), budget: cBudget.value.trim(), timeline: cTimeline.value,
+      location: cLocation.value.trim(), last: cLast.value, next: cNext.value, notes: cNotes.value.trim()
+    };
+  }
+  function startEdit(id){
+    const c = state.contacts.find(x => x.id === id); if(!c) return;
+    editingId = id;
+    cType.value = c.type; cName.value = c.name; cCompany.value = c.company || '';
+    cMethod.value = c.method; cMachine.value = c.machine; cCapacity.value = c.capacity || '';
+    cBrand.value = c.brand || ''; cBudget.value = c.budget || ''; cTimeline.value = c.timeline;
+    cLocation.value = c.location || ''; cLast.value = c.last || ''; cNext.value = c.next || ''; cNotes.value = c.notes || '';
+    document.getElementById('contactSubmitBtn').textContent = 'Update contact';
+    document.getElementById('cancelEditBtn').hidden = false;
+    document.getElementById('contactFormTitle').textContent = 'Edit contact';
+    document.getElementById('contactForm').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  function endEdit(){
+    editingId = null;
+    document.getElementById('contactSubmitBtn').textContent = 'Save contact';
+    document.getElementById('cancelEditBtn').hidden = true;
+    document.getElementById('contactFormTitle').textContent = 'Add buyer / seller';
+  }
+  document.getElementById('contactForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if(editingId){
+      const c = state.contacts.find(x => x.id === editingId);
+      if(c) Object.assign(c, readContactForm());
+      e.target.reset(); endEdit();
+    } else {
+      state.contacts.unshift({ id: uid(), ...readContactForm() });
+      e.target.reset();
+    }
+    render();
+  });
+  document.getElementById('contactForm').addEventListener('reset', () => { if(editingId) endEdit(); });
+  document.getElementById('cancelEditBtn').addEventListener('click', () => { document.getElementById('contactForm').reset(); endEdit(); });
+  ['fType','fMachine','fTimeline','fSearch'].forEach(id => document.getElementById(id).addEventListener('input', renderContacts));
+  document.getElementById('contactCards').addEventListener('click', e => {
+    const btn = e.target.closest('[data-edit], [data-del]'); if(!btn) return;
+    const editId = btn.getAttribute('data-edit');
+    if(editId){ startEdit(editId); return; }
+    const id = btn.getAttribute('data-del'); if(!id) return;
+    const c = state.contacts.find(x => x.id === id);
+    const label = c ? (c.name || 'this contact') : 'this contact';
+    if(!confirm('Delete ' + label + '? This cannot be undone.')) return;
+    state.contacts = state.contacts.filter(x => x.id !== id);
+    if(editingId === id){ document.getElementById('contactForm').reset(); endEdit(); }
+    render();
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => { saveState(true); if(fileHandle){ clearTimeout(writeTimer); writeToFile(); } });
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    document.documentElement.setAttribute('data-theme', cur==='dark'?'light':'dark');
+    saveState();
+  });
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(serialize(), null, 2)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'cnc-sales-tracker-' + todayISO() + '.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  document.getElementById('importFile').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try{
+        applyPayload(JSON.parse(ev.target.result));
+        render();
+      } catch(err){ alert('Could not read that file.'); }
+    };
+    r.readAsText(file); e.target.value = '';
+  });
+
+  let fileHandle = null;
+  let writeTimer = null, writing = false, pendingWrite = false;
+  const idb = {
+    open(){ return new Promise((res, rej) => {
+      const r = indexedDB.open('cnc-tracker-fs', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('handles');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }); },
+    async set(k, v){ const db = await this.open(); return new Promise((res, rej) => {
+      const tx = db.transaction('handles', 'readwrite'); tx.objectStore('handles').put(v, k);
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+    }); },
+    async get(k){ const db = await this.open(); return new Promise((res, rej) => {
+      const tx = db.transaction('handles', 'readonly'); const rq = tx.objectStore('handles').get(k);
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    }); }
+  };
+  function setFileStatus(text, cls){
+    const el = document.getElementById('fileStatus');
+    el.textContent = text; el.className = 'save-status' + (cls ? ' ' + cls : '');
+    if(cls === 'flash') setTimeout(() => el.classList.remove('flash'), 1400);
+  }
+  async function verifyPermission(handle, write){
+    const opts = { mode: write ? 'readwrite' : 'read' };
+    if((await handle.queryPermission(opts)) === 'granted') return true;
+    if((await handle.requestPermission(opts)) === 'granted') return true;
+    return false;
+  }
+  async function loadFromFile(handle){
+    const file = await handle.getFile();
+    const text = await file.text();
+    if(text.trim()){
+      applyPayload(JSON.parse(text));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize()));
+    }
+  }
+  async function writeToFile(){
+    if(!fileHandle) return;
+    if(writing){ pendingWrite = true; return; }
+    writing = true;
+    try{
+      const w = await fileHandle.createWritable();
+      await w.write(JSON.stringify(serialize(), null, 2));
+      await w.close();
+      setFileStatus('Synced to ' + fileHandle.name, 'flash');
+    }catch(e){ setFileStatus('Sync error — reconnect the file', 'failed'); }
+    writing = false;
+    if(pendingWrite){ pendingWrite = false; scheduleWrite(); }
+  }
+  function scheduleWrite(){ if(!fileHandle) return; clearTimeout(writeTimer); writeTimer = setTimeout(writeToFile, 500); }
+  async function connectExisting(){
+    try{
+      const picked = await window.showOpenFilePicker({ types:[{ description:'Tracker data', accept:{'application/json':['.json']} }] });
+      const h = picked[0];
+      if(!(await verifyPermission(h, true))) return;
+      fileHandle = h; await idb.set('dataFile', h);
+      await loadFromFile(h); render();
+      document.getElementById('reconnectBtn').hidden = true;
+      setFileStatus('Synced to ' + h.name);
+    }catch(e){}
+  }
+  async function connectNew(){
+    try{
+      const h = await window.showSaveFilePicker({ suggestedName:'cnc-sales-data.json', types:[{ description:'Tracker data', accept:{'application/json':['.json']} }] });
+      if(!(await verifyPermission(h, true))) return;
+      fileHandle = h; await idb.set('dataFile', h);
+      await writeToFile();
+      document.getElementById('reconnectBtn').hidden = true;
+      setFileStatus('Synced to ' + h.name);
+    }catch(e){}
+  }
+  async function reconnectStored(){
+    if(!fileHandle) return;
+    if(await verifyPermission(fileHandle, true)){
+      await loadFromFile(fileHandle); render();
+      document.getElementById('reconnectBtn').hidden = true;
+      setFileStatus('Synced to ' + fileHandle.name);
+    }
+  }
+  async function initFile(){
+    const supported = 'showOpenFilePicker' in window;
+    if(!supported){
+      document.getElementById('openFileBtn').hidden = true;
+      document.getElementById('newFileBtn').hidden = true;
+      setFileStatus('Saved on this computer (this browser cannot sync a data file).');
+      return;
+    }
+    let h = null;
+    try{ h = await idb.get('dataFile'); }catch(e){}
+    if(h){
+      fileHandle = h;
+      const perm = await h.queryPermission({ mode:'readwrite' });
+      if(perm === 'granted'){
+        await loadFromFile(h); render();
+        setFileStatus('Synced to ' + h.name);
+      } else {
+        document.getElementById('reconnectBtn').hidden = false;
+        setFileStatus('Tap Reconnect sync to load ' + h.name);
+      }
+    } else {
+      setFileStatus('Saved on this computer. Connect a data file to sync across machines.');
+    }
+  }
+
+  document.getElementById('openFileBtn').addEventListener('click', connectExisting);
+  document.getElementById('newFileBtn').addEventListener('click', connectNew);
+  document.getElementById('reconnectBtn').addEventListener('click', reconnectStored);
+
+  const SIDEBAR_KEY = 'cnc-sidebar-collapsed';
+  function sidebarCollapsed(){
+    try{
+      const v = localStorage.getItem(SIDEBAR_KEY);
+      if(v === '1') return true;
+      if(v === '0') return false;
+    }catch(e){}
+    return window.matchMedia('(max-width:899px)').matches;
+  }
+  function setSidebarCollapsed(collapsed){
+    const layout = document.getElementById('dashLayout');
+    const showBtn = document.getElementById('sidebarShowBtn');
+    const scrim = document.getElementById('sidebarScrim');
+    if(layout) layout.classList.toggle('collapsed', !!collapsed);
+    if(showBtn) showBtn.hidden = !collapsed;
+    if(scrim) scrim.hidden = !!collapsed;
+    const hideBtn = document.getElementById('sidebarHideBtn');
+    if(hideBtn) hideBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    try{ localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); }catch(e){}
+  }
+  function initSidebar(){
+    setSidebarCollapsed(sidebarCollapsed());
+    const hide = document.getElementById('sidebarHideBtn');
+    const show = document.getElementById('sidebarShowBtn');
+    const scrim = document.getElementById('sidebarScrim');
+    if(hide) hide.addEventListener('click', () => setSidebarCollapsed(true));
+    if(show) show.addEventListener('click', () => setSidebarCollapsed(false));
+    if(scrim) scrim.addEventListener('click', () => setSidebarCollapsed(true));
+  }
+
+  let editingLeadId = null;
+  function openLeadModal(id){
+    editingLeadId = id || null;
+    const rec = id ? (state.leadRecords || []).find(r => r.id === id) : null;
+    document.getElementById('leadModalTitle').textContent = rec ? 'Edit lead' : 'Add lead';
+    document.getElementById('leadModalHint').textContent = rec
+      ? 'Update this lead. Saving an edit does not change the scoreboard count.'
+      : 'Company or contact name required. Saving a new lead also counts it on today’s scoreboard.';
+    document.getElementById('leadCompany').value = rec ? rec.company : '';
+    document.getElementById('leadContact').value = rec ? rec.contactName : '';
+    document.getElementById('leadNotes').value = rec ? rec.notes : '';
+    document.getElementById('leadModalError').hidden = true;
+    document.getElementById('leadModal').classList.remove('hidden');
+    setTimeout(() => { const el = document.getElementById('leadCompany'); if(el) el.focus(); }, 0);
+  }
+  function closeLeadModal(){
+    const modal = document.getElementById('leadModal');
+    if(modal) modal.classList.add('hidden');
+    editingLeadId = null;
+  }
+  function saveLeadModal(){
+    const company = document.getElementById('leadCompany').value.trim();
+    const contactName = document.getElementById('leadContact').value.trim();
+    const notes = document.getElementById('leadNotes').value.trim();
+    const err = document.getElementById('leadModalError');
+    if(!company && !contactName){
+      err.hidden = false;
+      document.getElementById('leadCompany').focus();
+      return;
+    }
+    err.hidden = true;
+    if(editingLeadId){
+      const rec = state.leadRecords.find(r => r.id === editingLeadId);
+      if(rec){ rec.company = company; rec.contactName = contactName; rec.notes = notes; }
+      closeLeadModal();
+      render();
+      return;
+    }
+    if(!Array.isArray(state.leadRecords)) state.leadRecords = [];
+    state.leadRecords.unshift({
+      id: uid(),
+      company: company,
+      contactName: contactName,
+      notes: notes,
+      date: todayISO(),
+      createdAt: Date.now()
+    });
+    const row = getOrCreateDay(todayISO());
+    row.leads = num(row.leads) + 1;
+    closeLeadModal();
+    render();
+    bumpVal('leads');
+  }
+  document.getElementById('leadSaveBtn').addEventListener('click', saveLeadModal);
+  document.getElementById('leadCancelBtn').addEventListener('click', closeLeadModal);
+  document.getElementById('leadModal').addEventListener('click', e => {
+    if(e.target.id === 'leadModal') closeLeadModal();
+  });
+  ['leadCompany','leadContact'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); saveLeadModal(); }
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && !document.getElementById('leadModal').classList.contains('hidden')){
+      e.preventDefault();
+      closeLeadModal();
+    }
+  });
+  document.getElementById('sidebarAddLeadBtn').addEventListener('click', () => openLeadModal());
+  document.getElementById('leadList').addEventListener('click', e => {
+    const del = e.target.closest('[data-del-lead]');
+    if(del){
+      e.preventDefault(); e.stopPropagation();
+      const id = del.getAttribute('data-del-lead');
+      const rec = (state.leadRecords || []).find(r => r.id === id);
+      const label = rec && (rec.company || rec.contactName) ? (rec.company || rec.contactName) : 'this lead';
+      if(!confirm('Delete ' + label + '? The scoreboard count is not changed.')) return;
+      state.leadRecords = (state.leadRecords || []).filter(r => r.id !== id);
+      render();
+      return;
+    }
+    const row = e.target.closest('[data-edit-lead]');
+    if(row) openLeadModal(row.getAttribute('data-edit-lead'));
+  });
+
+  loadState();
+  const SEED_FOLLOWUPS = [
+    {id:'seed-flamma', list:'today', text:'Ecutec / Mark Flamma - EDM follow up', company:'Ecutec', due:'2026-08-28'},
+    {id:'seed-hamm', list:'today', text:'Andy Hamm - Accuway follow up call', company:'', due:'2026-08-28'},
+    {id:'seed-garrison', list:'today', text:'Garrison / GLC - Find waterjet that works', company:'GLC', due:'2026-08-28'},
+    {id:'seed-actclean', list:'today', text:'Dave / Act Clean - Mach 500 follow up', company:'Act Clean', due:'2026-08-28'},
+    {id:'seed-mcadams', list:'today', text:'Craig McAdams - Rock Bending Dynamics', company:'Rock Bending Dynamics', due:'2026-08-28'},
+    {id:'seed-homan', list:'today', text:'David Homan - waterjet follow up (2013 Omax Maxiem 1530 #8076521)', company:'David Homan', due:'2026-08-28'},
+    {id:'seed-cardwell', list:'today', text:'Ryan Cardwell - Shear follow up', company:'', due:'2026-08-28'},
+    {id:'seed-iron', list:'today', text:'Iron Robotics / Lee Loveall - shears follow up (Master-Fab SSB250-8 #8077558 / 8077556)', company:'Iron Robotics', due:'2026-08-28'},
+    {id:'seed-armored', list:'later', text:'Armored Cars - new selling lead (Activate Prices, Quote 8/27)', company:'Armored Cars', notes:'SF 006VI000014OWgf', due:'2026-08-29'},
+    {id:'seed-cinelease', list:'later', text:'CINELEASE - new selling lead (Activate Prices, Quote 8/27)', company:'CINELEASE', notes:'SF 006VI000014OT65', due:'2026-08-29'},
+    {id:'seed-howard', list:'later', text:'Howard Piling LLC - webtracker quote (8/27)', company:'Howard Piling LLC', due:'2026-08-29'},
+    {id:'seed-calpulse', list:'later', text:'California Pulse Inc. - 2021 Mazak Optiplex Champion 3015 #8078218', company:'California Pulse Inc.', due:'2026-08-29'},
+    {id:'seed-wirefist', list:'later', text:'Wire Fist - 2016 Messer PlateMaster II / 2014 Messer #8072318 / 8078582', company:'Wire Fist', due:'2026-08-29'},
+    {id:'seed-nextstar', list:'later', text:'Nextstar Energy - Wire EDMs quote (8/24)', company:'Nextstar Energy', due:'2026-08-29'},
+    {id:'seed-union', list:'later', text:'Union Industrial - 1998 Thermwood C512 #8072610', company:'Union Industrial', due:'2026-08-29'},
+    {id:'seed-curtis', list:'later', text:'Surplus Record inquiry - 2018 FS Curtis FNB15 15HP rotary screw (LEAD WM)', company:'', notes:'From Jill Chadwell. SF Account 001VI0000165kPeYAI', due:'2026-08-29'}
+  ];
+  (function seedFollowups(){
+    SEED_FOLLOWUPS.forEach(function(s){
+      if(state.tasks.some(function(t){ return t.id === s.id || t.text === s.text; })) return;
+      state.tasks.push(migrateTask(s));
+    });
+  })();
+  fillMachineSelects();
+  buildTaskSections();
+  initSidebar();
+  (function applyCompletedFold(){
+    const list = document.getElementById('completedList');
+    const btn = document.getElementById('completedToggleBtn');
+    if(!list || !btn) return;
+    const folded = isFolded('completed');
+    if(folded){ list.setAttribute('hidden',''); btn.textContent = 'Show'; }
+    else { list.removeAttribute('hidden'); btn.textContent = 'Hide'; }
+  })();
+  hydrating = true;
+  render();
+  initSync();
+  initFile();
+  window.addEventListener('online', () => { setSyncStatus('Syncing…', ''); if(syncId) pushNow(); else initSync(); });
+  window.addEventListener('offline', () => setSyncStatus('Offline', 'offline'));
+  window.addEventListener('hashchange', () => {
+    const id = parseHash();
+    if(id && id !== syncId){
+      syncBackend = '';
+      crudItemId = '';
+      hydrating = true;
+      initSync();
+    }
+  });
+})();
+</script>
+</body>
+</html>
